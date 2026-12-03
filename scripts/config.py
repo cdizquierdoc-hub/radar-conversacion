@@ -133,7 +133,7 @@ octubre noviembre diciembre ecuador ecuatoriano ecuatoriana ecuatorianos pais an
 noticias noticia video videos fotos asi cual cuales usd dolares tambien ahora tres cuatro cinco seis siete ocho
 nueve diez primer primera primeros segundo ultimo ultima ultimos mejor mejores mayor menor parte cada sus nuestros
 the and for with from you your this that are was have will what como hace todo todas quien conoce conozca vea mira
-sabe sabia anuncia anuncian lanza lanzan lidera lideran crece crecen envia envian preparan prepara sigue siguen llega llegan busca buscan deja dejan afirma asegura revela revelan explica destaca piden pide reporta registra registran tendra tendran podria podrian seria aqui alli tiene tener tenia estos aquellos aquel aquella qué cómo cuál dónde cuándo por qué ver mas""".split())
+durante gana ganan personas locales virtual ciudades provincias sabe sabia anuncia anuncian lanza lanzan lidera lideran crece crecen envia envian preparan prepara sigue siguen llega llegan busca buscan deja dejan afirma asegura revela revelan explica destaca piden pide reporta registra registran tendra tendran podria podrian seria aqui alli tiene tener tenia estos aquellos aquel aquella qué cómo cuál dónde cuándo por qué ver mas""".split())
 
 # Medios que Google Noticias agrega al final del título (" - Primicias") y no deben contarse
 MEDIOS = ["primicias", "el universo", "expreso", "extra", "el comercio", "teleamazonas", "ecuavisa", "vistazo",

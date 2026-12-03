@@ -77,7 +77,8 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;f
   <div class="f"><label for="reg">Región</label><select id="reg"></select></div>
   <div class="f"><label for="prov">Provincia</label><select id="prov"></select></div>
   <div class="f"><label for="city">Ciudad / zona</label><select id="city"></select>
-    <label class="chk"><input type="checkbox" id="nat"> Sumar la conversación nacional</label></div>
+    <label class="chk"><input type="checkbox" id="nat"> Sumar la conversación nacional</label>
+    <label class="chk"><input type="checkbox" id="hp"> Ocultar nombres de ciudades y provincias</label></div>
   <div class="f wide"><span class="lb">Negocio / quién habla</span><div class="chips" id="c-sector"></div></div>
   <div class="f wide"><span class="lb">Tema</span><div class="chips" id="c-tema"></div></div>
   <div class="f"><span class="lb">Red / fuente</span><div class="chips" id="c-red"></div></div>
@@ -121,9 +122,9 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 let BASE='data/';
 {const h=location.hostname,m=h.match(/^([^.]+)\.github\.io$/),seg=location.pathname.split('/').filter(Boolean);
  if(m&&seg.length)BASE=`https://raw.githubusercontent.com/${m[1]}/${seg[0]}/main/data/`;}
-const S={idx:null,days:new Map(),sector:new Set(),tema:new Set(),red:new Set(),reg:'',prov:'',city:'',nat:false,met:'vol',q:'',ex:'',nw:70,per:'7',d1:'',d2:'',sel:null,last:[]};
+const S={idx:null,days:new Map(),sector:new Set(),tema:new Set(),red:new Set(),reg:'',prov:'',city:'',nat:false,hp:true,met:'vol',q:'',ex:'',nw:70,per:'7',d1:'',d2:'',sel:null,last:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem('radar-f')||'{}'),{days:new Map(),idx:null,sel:null,last:[]});['sector','tema','red'].forEach(k=>S[k]=new Set(S[k]||[]))}catch(e){}
-const save=()=>{try{localStorage.setItem('radar-f',JSON.stringify({sector:[...S.sector],tema:[...S.tema],red:[...S.red],reg:S.reg,prov:S.prov,city:S.city,nat:S.nat,met:S.met,ex:S.ex,nw:S.nw,per:S.per,d1:S.d1,d2:S.d2}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('radar-f',JSON.stringify({sector:[...S.sector],tema:[...S.tema],red:[...S.red],reg:S.reg,prov:S.prov,city:S.city,nat:S.nat,hp:S.hp,met:S.met,ex:S.ex,nw:S.nw,per:S.per,d1:S.d1,d2:S.d2}))}catch(e){}};
 
 async function getJSON(u){const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
 async function loadIndex(){
@@ -131,7 +132,8 @@ async function loadIndex(){
   if(!S.idx){$('#msg').textContent='Todavía no hay datos: el robot aún no ha corrido. Vuelve en unos minutos.';$('#upd').textContent='Sin datos';return false}
   prep(S.idx.dims);return true}
 function prep(D){D.regOf={};for(const[r,ps]of Object.entries(D.regiones))ps.forEach(p=>D.regOf[p]=r);
-  D.geoP=D.geo.map(g=>{const[p,c]=g.split('|');return{p:p||'',c:c||''}})}
+  D.geoP=D.geo.map(g=>{const[p,c]=g.split('|');return{p:p||'',c:c||''}});
+  D.places=new Set(D.geoP.flatMap(g=>[g.p,g.c]).filter(Boolean).map(norm).concat(['ecuador','guayas','pichincha']))}
 const ds=d=>d.toISOString().slice(0,10);
 function range(){const days=S.idx.days;if(!days.length)return[[],[]];const last=days[days.length-1];
   let a,b=last;if(S.per==='custom'&&S.d1&&S.d2){a=S.d1<S.d2?S.d1:S.d2;b=S.d1<S.d2?S.d2:S.d1}else if(S.per==='all'){a=days[0]}else{const n=+S.per||7;const t=new Date(last+'T12:00:00Z');t.setUTCDate(t.getUTCDate()-n+1);a=ds(t)}
@@ -143,7 +145,7 @@ async function ensure(list,force){const need=list.filter(d=>force||!S.days.has(d
 function geoOk(gi){const D=S.idx.dims,g=D.geoP[gi];
   if(!S.reg&&!S.prov&&!S.city)return true; if(!g.p)return S.nat;
   if(S.city)return g.c===S.city; if(S.prov)return g.p===S.prov; return D.regOf[g.p]===S.reg}
-function agg(list,onlyTerm){const out=new Map(),exs=new Set(S.ex.split(',').map(s=>norm(s.trim())).filter(Boolean));
+function agg(list,onlyTerm){const out=new Map(),exs=new Set(S.ex.split(',').map(s=>norm(s.trim())).filter(Boolean));if(S.hp&&onlyTerm===undefined)S.idx.dims.places.forEach(p=>exs.add(p));
   for(const d of list){const f=S.days.get(d);if(!f)continue;const tn=f.terms.map(norm);
     for(const[ti,si,mi,ri,gi,v]of f.rows){const k=tn[ti];if(onlyTerm!==undefined&&k!==onlyTerm)continue;if(exs.has(k))continue;
       if(S.sector.size&&!S.sector.has(si))continue;if(S.tema.size&&!S.tema.has(mi))continue;if(S.red.size&&!S.red.has(ri))continue;if(!geoOk(gi))continue;
@@ -219,7 +221,7 @@ function geoSelects(){const D=S.idx.dims,R=Object.keys(D.regiones);
   $('#reg').innerHTML='<option value="">Todo el país</option>'+R.map(r=>`<option${r===S.reg?' selected':''}>${esc(r)}</option>`).join('');
   $('#prov').innerHTML='<option value="">Todas</option>'+provs.map(p=>`<option${p===S.prov?' selected':''}>${esc(p)}</option>`).join('');
   $('#city').innerHTML='<option value="">Todas</option>'+cities.map(c=>`<option${c===S.city?' selected':''}>${esc(c)}</option>`).join('');
-  $('#nat').checked=S.nat}
+  $('#nat').checked=S.nat;$('#hp').checked=S.hp}
 function ago(iso){const m=Math.round((Date.now()-new Date(iso))/6e4);return m<60?`hace ${Math.max(m,1)} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} días`}
 let timer;const later=()=>{clearTimeout(timer);timer=setTimeout(()=>render(),250)};
 async function init(){
@@ -233,11 +235,11 @@ $('#per').onchange=e=>{S.per=e.target.value;$('#dts').classList.toggle('hide',S.
 $('#d1').onchange=e=>{S.d1=e.target.value;render()};$('#d2').onchange=e=>{S.d2=e.target.value;render()};
 $('#reg').onchange=e=>{S.reg=e.target.value;S.prov='';S.city='';geoSelects();render()};
 $('#prov').onchange=e=>{S.prov=e.target.value;S.city='';geoSelects();render()};
-$('#city').onchange=e=>{S.city=e.target.value;render()};$('#nat').onchange=e=>{S.nat=e.target.checked;render()};
+$('#city').onchange=e=>{S.city=e.target.value;render()};$('#nat').onchange=e=>{S.nat=e.target.checked;render()};$('#hp').onchange=e=>{S.hp=e.target.checked;render()};
 $('#met').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.met=b.dataset.m;document.querySelectorAll('#met button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};
 $('#q').oninput=e=>{S.q=e.target.value;later()};$('#ex').oninput=e=>{S.ex=e.target.value;later()};
 $('#nw').oninput=e=>{S.nw=+e.target.value;$('#nwv').textContent=S.nw;drawCloud()};
-$('#reset').onclick=()=>{Object.assign(S,{sector:new Set(),tema:new Set(),red:new Set(),reg:'',prov:'',city:'',nat:false,met:'vol',q:'',ex:'',per:'7',sel:null});init()};
+$('#reset').onclick=()=>{Object.assign(S,{sector:new Set(),tema:new Set(),red:new Set(),reg:'',prov:'',city:'',nat:false,hp:true,met:'vol',q:'',ex:'',per:'7',sel:null});init()};
 const pick=e=>{const t=e.target.closest('[data-k]');if(!t||!S.idx)return;detail(t.dataset.k,range()[0])};
 $('#cloud').onclick=pick;$('#rk').onclick=pick;
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-k]'))pick(e)});

@@ -182,6 +182,9 @@ def add_item(uid, title, when, red, sector=None, geo_default="", weight=1, extra
 
 # ---------- fuentes ----------
 def gnews(q, sector=None, geo_default=""):
+    # palabra que debe aparecer en el titular para aceptar el negocio de la búsqueda
+    must = [norm(w) for w in re.findall(r"[\wáéíóúñÁÉÍÓÚÑ]+", q) if norm(w) not in ("ecuador", "almacenes", "corporacion", "motos")]
+    must = [w[:-1] if len(w) > 5 and w.endswith("s") else w for w in must]
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
         {"q": q + " when:7d", "hl": "es-419", "gl": "EC", "ceid": "EC:es-419"})
     raw = get(url)
@@ -199,7 +202,11 @@ def gnews(q, sector=None, geo_default=""):
             when = parsedate_to_datetime(it.findtext("pubDate"))
         except Exception:
             when = None
-        add_item(link, title, when, "Noticias", sector, geo_default)
+        tn = norm(title)
+        sec = sector if sector and all(w in tn for w in must) else None
+        if geo_default and not any(norm(x) in tn for x in geo_default.split("|") if x):
+            continue  # la búsqueda de la ciudad trajo algo que no la menciona
+        add_item(link, title, when, "Noticias", sec, geo_default)
         n += 1
     return n
 
