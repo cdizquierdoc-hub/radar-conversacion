@@ -4,13 +4,14 @@ Las listas SECTORS, TEMAS, REDES y GEO solo se deben AMPLIAR al final (los datos
 
 SECTORS = ["Retail de electrodomésticos", "Marcas", "Motos", "E-commerce",
            "Supermercados", "Política y gobierno", "Consumidor y economía", "Tendencias generales",
-           "Vendedores Cresa (TikTok)", "Vendedores de la competencia (TikTok)", "Cuentas de marcas y medios"]
+           "Vendedores Cresa (TikTok)", "Vendedores de la competencia (TikTok)", "Cuentas de marcas y medios",
+           "Comentarios de clientes (páginas Cresa)"]
 
 TEMAS = ["Promociones", "Precios e impuestos", "Crédito y pagos", "Producto y lanzamientos",
          "Clima / El Niño", "Elecciones y política", "Seguridad", "Deportes", "Navidad",
          "Energía y servicios", "Otros"]
 
-REDES = ["Noticias", "Google Trends", "YouTube", "Reddit", "X", "Anuncios Meta (política)", "TikTok", "Instagram"]
+REDES = ["Noticias", "Google Trends", "YouTube", "Reddit", "X", "Anuncios Meta (política)", "TikTok", "Instagram", "Facebook", "Anuncios Meta (comerciales)"]
 
 REGIONES = {
     "Costa": ["Guayas", "Manabí", "Los Ríos", "El Oro", "Santa Elena", "Esmeraldas", "Santo Domingo"],
@@ -144,3 +145,33 @@ MEDIOS = ["primicias", "el universo", "expreso", "extra", "el comercio", "teleam
 
 # SAPO (monitor-lives-tiktok): el radar lee los posts de TikTok que SAPO ya recolecta de los vendedores
 SAPO_RAW = "https://raw.githubusercontent.com/cdizquierdoc-hub/monitor-lives-tiktok/data/data/"
+
+# Medios con RSS propio: (nombre, url, ubicación por defecto 'Provincia|' o 'Provincia|Ciudad')
+MEDIOS_RSS = [
+    ("El Mercurio (Cuenca)", "https://elmercurio.com.ec/feed/", "Azuay|Cuenca"),
+    ("El Diario (Manabí)", "https://www.eldiario.ec/feed/", "Manabí|"),
+    ("El Norte (Imbabura)", "https://www.elnorte.ec/feed/", "Imbabura|"),
+    ("La Nación", "https://lanacion.com.ec/feed/", ""),
+    ("Primicias", "https://www.primicias.ec/rss/feed.html", ""),
+    ("El Universo", "https://www.eluniverso.com/arc/outboundfeeds/rss/?outputType=xml", ""),
+    ("Expreso", "https://www.expreso.ec/rss/portada.xml", ""),
+    ("Extra", "https://www.extra.ec/rss/portada.xml", ""),
+    ("Diario Correo (El Oro)", "https://diariocorreo.com.ec/feed", "El Oro|"),
+    ("La Prensa (Chimborazo)", "https://www.laprensa.com.ec/feed/", "Chimborazo|"),
+]
+
+# Apify (plan gratis: USD 5 de crédito al mes). Corre una vez al día a esta hora de Ecuador.
+APIFY_HORA = 7
+APIFY_TIKTOK_ACTOR = "clockworks~tiktok-scraper"
+APIFY_TIKTOK_INPUT = {
+    "hashtags": ["ecuador", "guayaquil", "quito", "blackfridayecuador", "ofertasecuador", "electrodomesticos"],
+    "searchQueries": ["ofertas ecuador", "electrodomésticos ecuador", "motos ecuador"],
+    "resultsPerPage": 25, "shouldDownloadVideos": False, "shouldDownloadCovers": False,
+}
+APIFY_META_ACTOR = "curious_coder~facebook-ads-library-scraper"
+APIFY_META_INPUT = {"count": 40, "scrapeAdDetails": False}
+META_COMPETENCIA = ["Artefacta", "Marcimex", "Comandato", "Jaher", "Almacenes España", "Almacenes Al Precio",
+                    "Crecos", "Orve Hogar", "Almacenes Japón", "Motozone"]
+
+# Hashtags de Instagram (solo si la app de Meta tiene 'Instagram Public Content Access'; máx. 30 por semana)
+IG_HASHTAGS = ["blackfridayecuador", "ofertasecuador", "guayaquil", "quito", "electrodomesticos"]

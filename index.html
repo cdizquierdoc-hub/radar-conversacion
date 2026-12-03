@@ -67,6 +67,7 @@ h2{font:600 16px/1.3 REM,Barlow,system-ui,sans-serif;margin-bottom:12px}
 .note{color:var(--ink2);font-size:14px}
 .spark{height:84px;position:relative;margin:14px 0}.spark svg{position:absolute;inset:0;width:100%;height:100%}
 .kv{display:grid;grid-template-columns:8em minmax(0,1fr) auto;gap:6px 10px;font-size:13.5px;align-items:center}
+.kv.m{grid-template-columns:minmax(0,1fr) 28% auto}.kv.m span:first-child,.kv.m span:nth-child(3n+1){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kv .b{height:6px;border-radius:6px;background:var(--sf2)}.kv .b i{display:block;height:100%;border-radius:6px;background:var(--brand)}
 h3{font:600 13.5px REM,Barlow,system-ui,sans-serif;color:var(--ink2);margin:16px 0 8px}
 .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
@@ -119,8 +120,10 @@ dialog p{margin:0 0 10px;font-size:14px;color:var(--ink2)}dialog b{color:var(--i
 
 <dialog id="dlg">
   <p><b>Se actualiza solo cada 3 horas.</b> Un robot gratuito de GitHub lee las fuentes y guarda los términos por día, negocio, tema, fuente y ciudad.</p>
+  <p><b>Medios:</b> además de Google Noticias, el robot lee los RSS completos de El Universo, Expreso, Extra, Primicias, El Mercurio, El Diario, El Norte, La Nación, Diario Correo y La Prensa; el detalle de cada palabra muestra en qué medio, cuenta o página se repite más.</p>
   <p><b>TikTok:</b> los videos de los vendedores de Cresa y de la competencia que recolecta SAPO, más las cuentas oficiales anotadas en <code>cuentas.csv</code>. Cada video suma según sus vistas y se ubica en la ciudad de su agencia. <b>Instagram:</b> cuentas de empresa o creador, por la API oficial de Meta.</p>
   <p><b>Noticias:</b> Google Noticias Ecuador con búsquedas por cadena, marca, supermercado, política y por ciudad. <b>Google Trends</b> Ecuador, y YouTube, X y anuncios políticos de Meta cuando hay clave.</p>
+  <p><b>Con Apify</b> (plan gratis, una vez al día): búsqueda abierta en TikTok por hashtags y palabras, y anuncios comerciales de la competencia en la Biblioteca de Anuncios de Meta. <b>Con IG_TOKEN:</b> comentarios de clientes en las páginas de Facebook e Instagram de Cresa.</p>
   <p>No entran las búsquedas abiertas ni los comentarios de TikTok, ni las cuentas personales de Instagram y Facebook: para eso están los botones de búsqueda en vivo del detalle de cada palabra.</p>
   <form method="dialog"><button class="more" style="padding-left:0">Cerrar</button></form>
 </dialog>
@@ -159,9 +162,9 @@ function geoOk(gi,z){const D=S.idx.dims,g=D.geoP[gi];
 function agg(list,onlyTerm){const out=new Map(),z=zoneOf(),who=S.who===''?-1:+S.who,exs=new Set(S.ex.split(',').map(s=>norm(s.trim())).filter(Boolean));
   if(S.hp&&onlyTerm===undefined)S.idx.dims.places.forEach(p=>exs.add(p));
   for(const d of list){const f=S.days.get(d);if(!f)continue;const tn=f.terms.map(norm);
-    for(const[ti,si,mi,ri,gi,v]of f.rows){const k=tn[ti];if(onlyTerm!==undefined&&k!==onlyTerm)continue;if(exs.has(k))continue;
+    const meds=f.medios||[];for(const[ti,si,mi,ri,gi,v,md]of f.rows){const k=tn[ti];if(onlyTerm!==undefined&&k!==onlyTerm)continue;if(exs.has(k))continue;
       if(who>=0&&si!==who)continue;if(S.tema.size&&!S.tema.has(mi))continue;if(S.red.size&&!S.red.has(ri))continue;if(!geoOk(gi,z))continue;
-      let o=out.get(k);if(!o){o={k,t:f.terms[ti],v:0,sec:{},tem:{},red:{},geo:{},day:{}};out.set(k,o)}
+      let o=out.get(k);if(!o){o={k,t:f.terms[ti],v:0,sec:{},tem:{},red:{},geo:{},day:{},med:{}};out.set(k,o)}const mn=meds[md]||'';if(mn)o.med[mn]=(o.med[mn]||0)+v;
       o.v+=v;o.sec[si]=(o.sec[si]||0)+v;o.tem[mi]=(o.tem[mi]||0)+v;o.red[ri]=(o.red[ri]||0)+v;o.geo[gi]=(o.geo[gi]||0)+v;o.day[d]=(o.day[d]||0)+v}}
   return out}
 const top=o=>{let b=null,m=-1;for(const k in o)if(o[k]>m){m=o[k];b=+k}return b};
@@ -210,11 +213,13 @@ function detail(k,cur){
   const vals=cur.map(d=>o.day[d]||0),mx=Math.max(1,...vals);
   const reds=Object.entries(o.red).sort((a,b)=>b[1]-a[1]).slice(0,5),geos={};
   for(const[gi,v]of Object.entries(o.geo)){const g=D.geoP[gi];const key=g.c||g.p||'Sin ciudad';geos[key]=(geos[key]||0)+v}
+  const ml=Object.entries(o.med).sort((a,b)=>b[1]-a[1]).slice(0,6),mmx=ml.length?ml[0][1]:1;
   const gl=Object.entries(geos).sort((a,b)=>b[1]-a[1]).slice(0,5),gmx=gl.length?gl[0][1]:1,rmx=reds.length?reds[0][1]:1;
   const qq=encodeURIComponent(o.t),tag=encodeURIComponent(norm(o.t).replace(/[^a-z0-9]/g,''));
   const L=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`;
   $('#det').innerHTML=`<p class="big">${esc(o.t)}</p><p class="note">${esc(D.sector[top(o.sec)])} · ${esc(D.tema[top(o.tem)])} · ${o.v.toLocaleString('es-EC')} menciones</p>
   <div class="spark"><svg id="sp" preserveAspectRatio="none"></svg></div>
+  ${ml.length?`<h3>Dónde más se repite</h3><div class="kv m">${ml.map(([m,v])=>`<span>${esc(m)}</span><span class="b"><i style="width:${v/mmx*100}%"></i></span><span>${v}</span>`).join('')}</div>`:''}
   <h3>Fuente</h3><div class="kv">${reds.map(([r,v])=>`<span>${esc(D.red[r])}</span><span class="b"><i style="width:${v/rmx*100}%"></i></span><span>${v}</span>`).join('')}</div>
   <h3>Dónde</h3><div class="kv">${gl.map(([g,v])=>`<span>${esc(g)}</span><span class="b"><i style="width:${v/gmx*100}%"></i></span><span>${v}</span>`).join('')}</div>
   <div class="links">${L(`https://www.tiktok.com/search?q=${qq}%20ecuador`,'TikTok')}${L(`https://www.instagram.com/explore/tags/${tag}/`,'Instagram')}${L(`https://x.com/search?q=${qq}%20ecuador&f=live`,'X')}${L(`https://www.facebook.com/search/posts?q=${qq}%20ecuador`,'Facebook')}${L(`https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=EC&q=${qq}&search_type=keyword_unordered`,'Anuncios Meta')}${L(`https://news.google.com/search?q=${qq}%20when%3A7d&hl=es-419&gl=EC&ceid=EC%3Aes-419`,'Noticias')}${L(`https://trends.google.com/trends/explore?geo=EC&q=${qq}`,'Trends')}</div>`;

@@ -16,7 +16,9 @@ Nube de palabras que se actualiza sola: de qué hablan los retailers de electrod
 4. Opcional, YouTube gratis: crea una clave en Google Cloud Console (habilita "YouTube Data API v3") y guárdala en Settings → Secrets and variables → Actions como `YOUTUBE_API_KEY`.
 5. Opcional, X (de pago): guarda el token como `X_BEARER_TOKEN`.
 6. Instagram: copia el secreto `IG_TOKEN` de SAPO a este repositorio y anota cuentas de empresa o creador en `cuentas.csv`.
-7. Opcional, Meta Ad Library (gratis): confirma tu identidad en facebook.com/ID, crea una app en developers.facebook.com, genera un token de usuario de larga duración (dura ~60 días, hay que renovarlo) y guárdalo como `META_TOKEN`. En Ecuador la API solo trae anuncios de política, elecciones y temas sociales; los comerciales de la competencia se ven con los enlaces "Anuncios en Meta" de la página.
+7. Opcional, Apify (plan gratis con USD 5 de crédito al mes): crea una cuenta en apify.com, copia tu API token y guárdalo como `APIFY_TOKEN`. Una vez al día suma búsquedas abiertas de TikTok (hashtags y palabras de `APIFY_TIKTOK_INPUT`) y los anuncios comerciales de la competencia en la Biblioteca de Anuncios de Meta. Los actores y cantidades se cambian en `scripts/config.py`.
+8. Comentarios de clientes: si `IG_TOKEN` tiene los permisos `pages_read_engagement`, `pages_read_user_content` e `instagram_manage_comments`, el robot lee los comentarios en las páginas de Facebook e Instagram que administra.
+9. Opcional, Meta Ad Library (gratis): confirma tu identidad en facebook.com/ID, crea una app en developers.facebook.com, genera un token de usuario de larga duración (dura ~60 días, hay que renovarlo) y guárdalo como `META_TOKEN`. En Ecuador la API solo trae anuncios de política, elecciones y temas sociales; los comerciales de la competencia se ven con los enlaces "Anuncios en Meta" de la página.
 
 ## Ajustes
 Todo lo editable está en `scripts/config.py`: búsquedas por negocio, ciudades, frases que cuentan como un solo término, palabras a ignorar y los diccionarios que asignan negocio y tema.

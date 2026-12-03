@@ -104,11 +104,18 @@ NOISE = re.compile(r"(fyp|parati|viral|tiktok|capcut|livehighlight|foryou|xyz|fl
 REPEAT = re.compile(r"(.)\1{3,}")
 COMPACT = {norm(f).replace(" ", ""): f for f in C.FRASES if " " in f}
 
+def _hashtag(h):
+    hn = norm(h)
+    for k in sorted(COMPACT, key=len, reverse=True):
+        if hn.startswith(k):
+            return COMPACT[k] + " " + h[len(k):]
+    return h
+
 def terms_of(text):
     """Devuelve dict norm -> forma visible. Frases + palabras + bigramas útiles."""
     out = {}
     text = re.sub(r"(https?://|www\.)\S+", " ", text)
-    text = re.sub(r"#(\w+)", lambda m: " " + COMPACT.get(norm(m.group(1)), m.group(1)) + " ", text)  # #blackfriday -> Black Friday
+    text = re.sub(r"#(\w+)", lambda m: " " + _hashtag(m.group(1)) + " ", text)  # #blackfridayecuador -> Black Friday ecuador
     n = norm(text)
     for f in FRASES_N:
         if re.search(r"\b" + re.escape(f) + r"\b", n):
@@ -125,7 +132,7 @@ def terms_of(text):
     seq = []
     for w, wn, a0, a1 in toks:
         bad = (wn in STOP or len(wn) < 3 or len(wn) > 24 or wn.isdigit() or wn in MEDIOS_N or re.fullmatch(r"[\d\.,%\-]+", wn)
-               or NOISE.search(wn) or REPEAT.search(wn))
+               or NOISE.search(wn) or REPEAT.search(wn) or any(wn in f.split() for f in out if " " in f))
         seq.append(None if bad else (w, wn, a0, a1))
         if not bad and not any(wn in f.split() for f in out):
             if a0 == 0 and len(w) > 1 and w[1:].islower() and wn not in PROPER:
@@ -158,14 +165,16 @@ def day_file(d):
         raw = load(os.path.join(DAYS, d + ".json"), None)
         agg = {}
         if raw:
+            meds = raw.get("medios") or []
             for r in raw["rows"]:
-                agg[(raw["terms"][r[0]], r[1], r[2], r[3], r[4])] = r[5]
+                md = meds[r[6]] if len(r) > 6 and r[6] < len(meds) else ""
+                agg[(raw["terms"][r[0]], r[1], r[2], r[3], r[4], md)] = r[5]
         day_cache[d] = agg
     return day_cache[d]
 
 COUNT = {"items": 0, "nuevos": 0}
 
-def add_item(uid, title, when, red, sector=None, geo_default="", weight=1, extra_text="", whole_term=None, dedupe=True):
+def add_item(uid, title, when, red, sector=None, geo_default="", weight=1, extra_text="", whole_term=None, dedupe=True, medio=""):
     COUNT["items"] += 1
     if not title:
         return
@@ -191,7 +200,7 @@ def add_item(uid, title, when, red, sector=None, geo_default="", weight=1, extra
         shown = shown.lstrip("\x00")
         if tn_ not in disp or (disp[tn_][1] == 0 and not low):
             disp[tn_] = [shown if not low else shown[:1].lower() + shown[1:], 0 if low else 1]
-        k = (tn_, si, ti, ri, gi)
+        k = (tn_, si, ti, ri, gi, (medio or "")[:60])
         agg[k] = agg.get(k, 0) + weight
 
 # ---------- fuentes ----------
@@ -201,7 +210,9 @@ def gnews(q, sector=None, geo_default=""):
     must = [w[:-1] if len(w) > 5 and w.endswith("s") else w for w in must]
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
         {"q": q + " when:7d", "hl": "es-419", "gl": "EC", "ceid": "EC:es-419"})
-    raw = get(url)
+    return parse_gn(get(url), sector, geo_default, must)
+
+def parse_gn(raw, sector=None, geo_default="", must=()):
     if not raw:
         return 0
     try:
@@ -220,7 +231,7 @@ def gnews(q, sector=None, geo_default=""):
         sec = sector if sector and all(w in tn for w in must) else None
         if geo_default and not any(norm(x) in tn for x in geo_default.split("|") if x):
             continue  # la búsqueda de la ciudad trajo algo que no la menciona
-        add_item(link, title, when, "Noticias", sec, geo_default)
+        add_item(link, title, when, "Noticias", sec, geo_default, medio=(it.findtext("source") or "Google Noticias").strip())
         n += 1
     return n
 
@@ -246,7 +257,7 @@ def gtrends():
         except Exception:
             when = NOW
         add_item("gt:" + norm(term) + ":" + (when or NOW).strftime("%Y%m%d"), term, when, "Google Trends",
-                 None, "", weight, extra_text=news, whole_term=term)
+                 None, "", weight, extra_text=news, whole_term=term, medio="Google Trends")
         n += 1
     return n
 
@@ -267,7 +278,7 @@ def youtube():
             sn = v.get("snippet", {})
             when = datetime.fromisoformat(sn.get("publishedAt", "").replace("Z", "+00:00")) if sn.get("publishedAt") else None
             add_item(v.get("id", {}).get("videoId", sn.get("title", "")), sn.get("title", ""), when, "YouTube",
-                     extra_text=sn.get("description", "")[:200])
+                     extra_text=sn.get("description", "")[:200], medio=sn.get("channelTitle", "YouTube"))
             n += 1
     return n
 
@@ -285,7 +296,7 @@ def reddit():
         for p in posts:
             d = p.get("data", {})
             when = datetime.fromtimestamp(d.get("created_utc", 0), timezone.utc)
-            add_item(d.get("id", ""), d.get("title", ""), when, "Reddit", None, geo)
+            add_item(d.get("id", ""), d.get("title", ""), when, "Reddit", None, geo, medio="r/" + sub)
             n += 1
         time.sleep(2)
     return n
@@ -303,7 +314,7 @@ def x_api():
             continue
         for t in json.loads(raw).get("data", []):
             when = datetime.fromisoformat(t["created_at"].replace("Z", "+00:00"))
-            add_item(t["id"], t.get("text", ""), when, "X")
+            add_item(t["id"], t.get("text", ""), when, "X", medio="X")
             n += 1
     return n
 
@@ -343,7 +354,7 @@ def meta_ads():
             if when < NOW - timedelta(days=7):
                 when = NOW  # anuncio que sigue activo: cuenta en el día en que se lo ve
             add_item(a.get("id", body) + when.strftime("%Y%m%d"), body, when, "Anuncios Meta (política)",
-                     "Política y gobierno", geo, extra_text=a.get("page_name", ""))
+                     "Política y gobierno", geo, extra_text=a.get("page_name", ""), medio=a.get("page_name", "Meta"))
             n += 1
         if not FIXTURES: time.sleep(1)
     return n
@@ -393,7 +404,7 @@ def sapo():
         red = "Instagram" if v.get("plataforma") == "instagram" else "TikTok"
         sec = "Vendedores de la competencia (TikTok)" if v.get("tipo") == "competencia" else "Vendedores Cresa (TikTok)"
         add_item("sapo:" + pid, p["desc"], when, red, sec, geo_agencia(v.get("agencia")),
-                 views_weight(p.get("vistas")), dedupe=False)
+                 views_weight(p.get("vistas")), dedupe=False, medio="@%s (%s)" % (p.get("usuario"), v.get("cadena") or "TikTok"))
         n += 1
     return n
 
@@ -438,7 +449,7 @@ def tiktok_cuentas():
                     continue
                 when = datetime.fromtimestamp(int(vid) >> 32, timezone.utc)  # el id de TikTok trae la fecha
                 add_item("tt:" + vid, v.get("desc") or "", when, "TikTok", sec or "Cuentas de marcas y medios",
-                         geo_ciudad(r.get("ciudad")), extra_text=neg)
+                         geo_ciudad(r.get("ciudad")), extra_text=neg, medio="@" + u)
                 n += 1
         if not FIXTURES: time.sleep(1.5)
     return n
@@ -474,7 +485,194 @@ def instagram_cuentas():
             when = datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z")
             add_item("ig:" + m["id"], m.get("caption") or "", when, "Instagram",
                      neg if neg in C.SECTORS else "Cuentas de marcas y medios", geo_ciudad(r.get("ciudad")),
-                     extra_text=neg)
+                     extra_text=neg, medio="@%s (Instagram)" % u)
+            n += 1
+    return n
+
+def post_json(url, body, timeout=300):
+    if FIXTURES:
+        return get(url)
+    try:
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read()
+    except Exception as e:
+        log("  ! fallo", url.split("?")[0][:80], type(e).__name__, str(e)[:120])
+        return None
+
+def pick(d, *paths):
+    """Primer valor no vacío entre varias rutas tipo 'a.b.c' (los actores de Apify cambian nombres de campos)."""
+    for p in paths:
+        cur = d
+        for k in p.split("."):
+            if isinstance(cur, list):
+                cur = cur[0] if cur else None
+            cur = cur.get(k) if isinstance(cur, dict) else None
+            if cur is None:
+                break
+        if cur not in (None, "", []):
+            return cur
+    return None
+
+def to_dt(x):
+    if x is None:
+        return None
+    try:
+        if isinstance(x, (int, float)) or str(x).isdigit():
+            x = float(x); x = x / 1000 if x > 1e11 else x
+            return datetime.fromtimestamp(x, timezone.utc)
+        return datetime.fromisoformat(str(x).replace("Z", "+00:00")[:25])
+    except Exception:
+        return None
+
+def apify_hoy():
+    return FIXTURES or os.environ.get("APIFY_FORCE") or NOW.hour == C.APIFY_HORA
+
+def apify_tiktok():
+    """Búsqueda abierta en TikTok (no solo cuentas conocidas) con un actor de Apify. Plan gratis: USD 5 al mes."""
+    tok = os.environ.get("APIFY_TOKEN")
+    if not tok or not apify_hoy():
+        return 0
+    url = "https://api.apify.com/v2/acts/%s/run-sync-get-dataset-items?timeout=280&token=%s" % (C.APIFY_TIKTOK_ACTOR, tok)
+    raw = post_json(url, C.APIFY_TIKTOK_INPUT)
+    try:
+        items = json.loads(raw) if raw else []
+    except Exception:
+        items = []
+    n = 0
+    for it in items if isinstance(items, list) else []:
+        text = pick(it, "text", "desc", "description", "caption", "title") or ""
+        when = to_dt(pick(it, "createTimeISO", "createTime", "create_time", "createdAt"))
+        autor = pick(it, "authorMeta.name", "author.uniqueId", "authorMeta.uniqueId", "author", "username") or "TikTok"
+        vid = str(pick(it, "id", "webVideoUrl", "url") or text[:60])
+        add_item("ttg:" + vid, text, when, "TikTok", None, "", views_weight(pick(it, "playCount", "stats.playCount", "views")),
+                 medio="@%s" % autor if isinstance(autor, str) else "TikTok")
+        n += 1
+    return n
+
+def apify_meta_ads():
+    """Anuncios COMERCIALES de la competencia en Ecuador desde la web de la Biblioteca de Anuncios, con un actor de Apify."""
+    tok = os.environ.get("APIFY_TOKEN")
+    if not tok or not apify_hoy():
+        return 0
+    urls = [{"url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=EC&q=%s&search_type=keyword_unordered"
+             % urllib.parse.quote(q)} for q in C.META_COMPETENCIA]
+    body = dict(C.APIFY_META_INPUT, urls=urls)
+    url = "https://api.apify.com/v2/acts/%s/run-sync-get-dataset-items?timeout=280&token=%s" % (C.APIFY_META_ACTOR, tok)
+    raw = post_json(url, body)
+    try:
+        items = json.loads(raw) if raw else []
+    except Exception:
+        items = []
+    n = 0
+    for it in items if isinstance(items, list) else []:
+        text = " ".join(str(x) for x in [pick(it, "snapshot.title", "title", "ad_creative_link_titles"),
+                                          pick(it, "snapshot.body.text", "snapshot.body", "body", "ad_creative_bodies", "text")] if x)
+        if not text.strip():
+            continue
+        when = to_dt(pick(it, "start_date", "startDate", "ad_delivery_start_time", "startDateFormatted")) or NOW
+        if when < NOW - timedelta(days=7):
+            when = NOW  # anuncio que sigue activo: cuenta en el día en que se lo ve
+        page = pick(it, "page_name", "pageName", "snapshot.page_name", "advertiser") or "Meta"
+        aid = str(pick(it, "ad_archive_id", "adArchiveID", "id") or text[:60])
+        add_item("mad:" + aid + when.strftime("%Y%m%d"), text, when, "Anuncios Meta (comerciales)",
+                 "Retail de electrodomésticos", "", medio=str(page))
+        n += 1
+    return n
+
+def rss_medios():
+    """Feeds RSS directos de medios nacionales y regionales: todo lo que publican, no solo lo que coincide con una búsqueda."""
+    n = 0
+    raw = get("https://news.google.com/rss?hl=es-419&gl=EC&ceid=EC:es-419")  # portada de Google Noticias Ecuador
+    n += parse_gn(raw)
+    for nombre, url, geo in C.MEDIOS_RSS:
+        raw = get(url)
+        if not raw:
+            continue
+        try:
+            root = ET.fromstring(raw)
+        except ET.ParseError:
+            continue
+        for it in list(root.iter("item"))[:60]:
+            title = (it.findtext("title") or "").strip()
+            try:
+                when = parsedate_to_datetime(it.findtext("pubDate"))
+            except Exception:
+                when = None
+            add_item(it.findtext("guid") or it.findtext("link") or title, title, when, "Noticias", None, geo, medio=nombre)
+            n += 1
+    return n
+
+def paginas_propias():
+    """Comentarios de clientes en las páginas de Facebook e Instagram que administra el token (Crecos, Orve, Japón...).
+    API oficial de Meta, gratis. Requiere permisos pages_read_engagement, pages_read_user_content e instagram_manage_comments."""
+    tok = os.environ.get("IG_TOKEN", "").strip()
+    if not tok:
+        return 0
+    g = "https://graph.facebook.com/v21.0/"
+    raw = get(g + "me/accounts?" + urllib.parse.urlencode({"fields": "id,name,access_token,instagram_business_account{id,username}", "limit": 100, "access_token": tok}))
+    try:
+        pages = json.loads(raw).get("data", []) if raw else []
+    except Exception:
+        pages = []
+    since = int((NOW - timedelta(days=7)).timestamp())
+    n = 0
+    sec = "Comentarios de clientes (páginas Cresa)"
+    for pg in pages:
+        ptok = pg.get("access_token") or tok
+        raw = get(g + pg["id"] + "/posts?" + urllib.parse.urlencode({
+            "fields": "message,created_time,comments.limit(100){id,message,created_time}", "since": since, "limit": 50, "access_token": ptok}))
+        try:
+            posts = json.loads(raw).get("data", []) if raw else []
+        except Exception:
+            posts = []
+        for p in posts:
+            for c in (p.get("comments") or {}).get("data", []):
+                add_item("fbc:" + c["id"], c.get("message", ""), to_dt(c.get("created_time", "").replace("+0000", "+00:00")),
+                         "Facebook", sec, "", medio="%s (Facebook)" % pg.get("name", "Página"))
+                n += 1
+        ig = pg.get("instagram_business_account")
+        if ig:
+            raw = get(g + ig["id"] + "/media?" + urllib.parse.urlencode({
+                "fields": "timestamp,comments.limit(100){id,text,timestamp}", "limit": 30, "access_token": ptok}))
+            try:
+                media = json.loads(raw).get("data", []) if raw else []
+            except Exception:
+                media = []
+            for m in media:
+                for c in (m.get("comments") or {}).get("data", []):
+                    add_item("igc:" + c["id"], c.get("text", ""), to_dt(c.get("timestamp", "").replace("+0000", "+00:00")),
+                             "Instagram", sec, "", medio="@%s (Instagram)" % ig.get("username", ""))
+                    n += 1
+    return n
+
+def ig_hashtags():
+    """Publicaciones públicas de Instagram por hashtag (#blackfridayecuador...). Requiere que la app de Meta tenga
+    aprobada la función 'Instagram Public Content Access'; Instagram permite 30 hashtags distintos por semana."""
+    tok = os.environ.get("IG_TOKEN", "").strip()
+    if not tok or not C.IG_HASHTAGS:
+        return 0
+    g = "https://graph.facebook.com/v21.0/"
+    raw = get(g + "me/accounts?" + urllib.parse.urlencode({"fields": "instagram_business_account{id}", "limit": 100, "access_token": tok}))
+    try:
+        base = next(p["instagram_business_account"]["id"] for p in json.loads(raw)["data"] if p.get("instagram_business_account"))
+    except Exception:
+        return 0
+    n = 0
+    for h in C.IG_HASHTAGS:
+        raw = get(g + "ig_hashtag_search?" + urllib.parse.urlencode({"user_id": base, "q": h, "access_token": tok}))
+        try:
+            hid = json.loads(raw)["data"][0]["id"]
+        except Exception:
+            continue
+        raw = get(g + hid + "/recent_media?" + urllib.parse.urlencode({"user_id": base, "fields": "id,caption,timestamp", "limit": 50, "access_token": tok}))
+        try:
+            media = json.loads(raw).get("data", [])
+        except Exception:
+            continue
+        for m in media:
+            add_item("igh:" + m["id"], m.get("caption") or "", to_dt((m.get("timestamp") or "").replace("+0000", "+00:00")),
+                     "Instagram", None, "", medio="#" + h)
             n += 1
     return n
 
@@ -496,6 +694,11 @@ def run():
     stats["sapo"] = sapo()
     stats["tiktok"] = tiktok_cuentas()
     stats["instagram"] = instagram_cuentas()
+    stats["medios_rss"] = rss_medios()
+    stats["apify_tiktok"] = apify_tiktok()
+    stats["apify_meta"] = apify_meta_ads()
+    stats["paginas"] = paginas_propias()
+    stats["ig_hashtags"] = ig_hashtags()
     return stats
 
 def save():
@@ -514,9 +717,11 @@ def save():
         keep = {k: v for k, v in agg.items() if not old or tot[k[0]] >= 2}
         terms = sorted({k[0] for k in keep})
         ti = {t: i for i, t in enumerate(terms)}
-        rows = sorted([[ti[k[0]], k[1], k[2], k[3], k[4], v] for k, v in keep.items()])
+        meds = sorted({k[5] for k in keep})
+        mi = {m: i for i, m in enumerate(meds)}
+        rows = sorted([[ti[k[0]], k[1], k[2], k[3], k[4], v, mi[k[5]]] for k, v in keep.items()])
         with open(os.path.join(DAYS, d + ".json"), "w", encoding="utf-8") as f:
-            json.dump({"date": d, "terms": [disp.get(t, [t])[0] for t in terms], "rows": rows},
+            json.dump({"date": d, "terms": [disp.get(t, [t])[0] for t in terms], "medios": meds, "rows": rows},
                       f, ensure_ascii=False, separators=(",", ":"))
     days = sorted(f[:-5] for f in os.listdir(DAYS) if f.endswith(".json"))
     lim = (NOW.date() - timedelta(days=14)).isoformat()
