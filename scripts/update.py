@@ -70,10 +70,16 @@ def detect_geo(text_n, default=""):
             return g
     return default
 
+_KW_RX = {}
+def _kw(w):
+    if w not in _KW_RX:
+        _KW_RX[w] = re.compile(r"\b" + re.escape(w.strip()))  # la palabra clave debe iniciar una palabra
+    return _KW_RX[w]
+
 def classify(text_n, table, default):
     best, score = default, 0
     for k, kws in table.items():
-        s = sum(1 for w in kws if w in text_n)
+        s = sum(1 for w in kws if _kw(w).search(text_n))
         if s > score:
             best, score = k, s
     return best

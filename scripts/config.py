@@ -52,7 +52,7 @@ SECTOR_QUERIES = {
         "Hisense Ecuador", "Electrolux Ecuador", "televisores Ecuador", "refrigeradoras Ecuador", "línea blanca Ecuador"],
     "Motos": ["motos Ecuador", "motocicletas Ecuador", "Shineray Ecuador", "Daytona motos Ecuador", "Aeade motos"],
     "E-commerce": ["comercio electrónico Ecuador", "Cyber Monday Ecuador", "Temu Ecuador", "compras en línea Ecuador",
-        "Amazon Ecuador", "Shein Ecuador", "Mercado Libre Ecuador"],
+        "Amazon Ecuador", "Shein Ecuador"],
     "Supermercados": ["Supermaxi", '"Mi Comisariato"', "Almacenes Tía Ecuador", "Coral Hipermercados",
         "supermercados Ecuador", "Corporación Favorita", '"Corporación El Rosado"'],
     "Política y gobierno": ["Daniel Noboa", "Asamblea Nacional Ecuador", "CNE Ecuador", "elecciones Ecuador",
