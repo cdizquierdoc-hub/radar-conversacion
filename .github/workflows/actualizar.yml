@@ -29,6 +29,7 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           META_TOKEN: ${{ secrets.META_TOKEN }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
         run: python scripts/update.py
       - name: Guardar datos
         run: |

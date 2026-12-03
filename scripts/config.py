@@ -3,13 +3,14 @@
 Las listas SECTORS, TEMAS, REDES y GEO solo se deben AMPLIAR al final (los datos guardan índices)."""
 
 SECTORS = ["Retail de electrodomésticos", "Marcas", "Motos", "E-commerce",
-           "Supermercados", "Política y gobierno", "Consumidor y economía", "Tendencias generales"]
+           "Supermercados", "Política y gobierno", "Consumidor y economía", "Tendencias generales",
+           "Vendedores Cresa (TikTok)", "Vendedores de la competencia (TikTok)", "Cuentas de marcas y medios"]
 
 TEMAS = ["Promociones", "Precios e impuestos", "Crédito y pagos", "Producto y lanzamientos",
          "Clima / El Niño", "Elecciones y política", "Seguridad", "Deportes", "Navidad",
          "Energía y servicios", "Otros"]
 
-REDES = ["Noticias", "Google Trends", "YouTube", "Reddit", "X", "Anuncios Meta (política)"]
+REDES = ["Noticias", "Google Trends", "YouTube", "Reddit", "X", "Anuncios Meta (política)", "TikTok", "Instagram"]
 
 REGIONES = {
     "Costa": ["Guayas", "Manabí", "Los Ríos", "El Oro", "Santa Elena", "Esmeraldas", "Santo Domingo"],
@@ -133,10 +134,13 @@ octubre noviembre diciembre ecuador ecuatoriano ecuatoriana ecuatorianos pais an
 noticias noticia video videos fotos asi cual cuales usd dolares tambien ahora tres cuatro cinco seis siete ocho
 nueve diez primer primera primeros segundo ultimo ultima ultimos mejor mejores mayor menor parte cada sus nuestros
 the and for with from you your this that are was have will what como hace todo todas quien conoce conozca vea mira
-durante gana ganan personas locales virtual ciudades provincias sabe sabia anuncia anuncian lanza lanzan lidera lideran crece crecen envia envian preparan prepara sigue siguen llega llegan busca buscan deja dejan afirma asegura revela revelan explica destaca piden pide reporta registra registran tendra tendran podria podrian seria aqui alli tiene tener tenia estos aquellos aquel aquella qué cómo cuál dónde cuándo por qué ver mas""".split())
+solo tus ven tenemos puedes nuestras nuestro nuestra nuestros esperamos aprovecha aprovechen encuentra encuentras corre corran visitanos visita escribenos llama info whatsapp link perfil sigueme siguenos fyp parati paratii viral viralvideo foryou foryoupage tiktok tiktokecuador xyzbca trending tendencia tendencias reels reel instagram live envivo durante gana ganan personas locales virtual ciudades provincias sabe sabia anuncia anuncian lanza lanzan lidera lideran crece crecen envia envian preparan prepara sigue siguen llega llegan busca buscan deja dejan afirma asegura revela revelan explica destaca piden pide reporta registra registran tendra tendran podria podrian seria aqui alli tiene tener tenia estos aquellos aquel aquella qué cómo cuál dónde cuándo por qué ver mas""".split())
 
 # Medios que Google Noticias agrega al final del título (" - Primicias") y no deben contarse
 MEDIOS = ["primicias", "el universo", "expreso", "extra", "el comercio", "teleamazonas", "ecuavisa", "vistazo",
           "el mercurio", "la hora", "metro ecuador", "gk", "tc television", "radio pichincha", "pichincha comunicaciones",
           "el diario", "infobae", "swissinfo", "bloomberg linea", "forbes ecuador", "revista lideres", "edicion medica",
           "el telegrafo", "plan v", "eluniverso", "elcomercio", "msn", "yahoo", "dw", "cnn", "france 24", "bbc"]
+
+# SAPO (monitor-lives-tiktok): el radar lee los posts de TikTok que SAPO ya recolecta de los vendedores
+SAPO_RAW = "https://raw.githubusercontent.com/cdizquierdoc-hub/monitor-lives-tiktok/data/data/"

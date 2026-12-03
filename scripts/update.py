@@ -100,9 +100,15 @@ def clean_title(t):
     t = re.sub(r"\s+[-–|]\s+[^-–|]{2,40}$", "", t.strip())  # quita " - Medio"
     return t
 
+NOISE = re.compile(r"(fyp|parati|viral|tiktok|capcut|livehighlight|foryou|xyz|flyp|trend|reels?$|^(.)\2+$)")
+REPEAT = re.compile(r"(.)\1{3,}")
+COMPACT = {norm(f).replace(" ", ""): f for f in C.FRASES if " " in f}
+
 def terms_of(text):
     """Devuelve dict norm -> forma visible. Frases + palabras + bigramas útiles."""
     out = {}
+    text = re.sub(r"(https?://|www\.)\S+", " ", text)
+    text = re.sub(r"#(\w+)", lambda m: " " + COMPACT.get(norm(m.group(1)), m.group(1)) + " ", text)  # #blackfriday -> Black Friday
     n = norm(text)
     for f in FRASES_N:
         if re.search(r"\b" + re.escape(f) + r"\b", n):
@@ -118,7 +124,8 @@ def terms_of(text):
     # palabras
     seq = []
     for w, wn, a0, a1 in toks:
-        bad = (wn in STOP or len(wn) < 3 or wn.isdigit() or wn in MEDIOS_N or re.fullmatch(r"[\d\.,%\-]+", wn))
+        bad = (wn in STOP or len(wn) < 3 or len(wn) > 24 or wn.isdigit() or wn in MEDIOS_N or re.fullmatch(r"[\d\.,%\-]+", wn)
+               or NOISE.search(wn) or REPEAT.search(wn))
         seq.append(None if bad else (w, wn, a0, a1))
         if not bad and not any(wn in f.split() for f in out):
             if a0 == 0 and len(w) > 1 and w[1:].islower() and wn not in PROPER:
@@ -158,17 +165,18 @@ def day_file(d):
 
 COUNT = {"items": 0, "nuevos": 0}
 
-def add_item(uid, title, when, red, sector=None, geo_default="", weight=1, extra_text="", whole_term=None):
+def add_item(uid, title, when, red, sector=None, geo_default="", weight=1, extra_text="", whole_term=None, dedupe=True):
     COUNT["items"] += 1
     if not title:
         return
     key = red + ":" + hashlib.md5(uid.encode()).hexdigest()[:16]
-    if key in seen:
+    if dedupe and key in seen:
         return
     d = when.astimezone(EC).date() if when else NOW.date()
     if (NOW.date() - d).days > 10 or d > NOW.date():
         return
-    seen[key] = d.isoformat()
+    if dedupe:
+        seen[key] = d.isoformat()
     COUNT["nuevos"] += 1
     text = title + " " + extra_text
     tn = norm(text)
@@ -340,6 +348,136 @@ def meta_ads():
         if not FIXTURES: time.sleep(1)
     return n
 
+GEO_ALL = [(re.compile(r"\b" + re.escape(norm(c[0])) + r"\b"), c[1] + "|" + c[0]) for c in C.CIUDADES]
+
+def geo_agencia(txt):
+    """'JAPON MACHALA' -> 'El Oro|Machala'. En nombres de agencia sí se aceptan ciudades ambiguas (Milagro, Playas)."""
+    tn = norm(txt or "")
+    for rx, g in GEO_ALL:
+        if rx.search(tn):
+            return g
+    for rx, g in PROV_RX:
+        if rx.search(tn):
+            return g
+    return ""
+
+def views_weight(v):
+    try:
+        return 1 + round(math.log10(1 + int(v or 0)))   # 0 vistas = 1, ~1.000 = 4, ~100.000 = 6
+    except Exception:
+        return 1
+
+def sapo():
+    """Posts de TikTok de los vendedores (Cresa y competencia) que SAPO ya recolecta cada hora.
+    Los últimos 10 días se recuentan en cada corrida para usar las vistas actualizadas."""
+    rs, rd = get(C.SAPO_RAW + "social.json"), get(C.SAPO_RAW + "data.json")
+    if not rs or not rd:
+        return 0
+    try:
+        social = json.loads(rs); vend = {v["usuario"]: v for v in json.loads(rd).get("vendedores", [])}
+    except Exception:
+        return 0
+    s_own, s_comp = C.SECTORS.index("Vendedores Cresa (TikTok)"), C.SECTORS.index("Vendedores de la competencia (TikTok)")
+    for k in range(11):
+        agg = day_file((NOW.date() - timedelta(days=k)).isoformat())
+        for key in [x for x in agg if x[1] in (s_own, s_comp)]:
+            del agg[key]
+    n = 0
+    for pid, p in (social.get("posts") or {}).items():
+        v = vend.get(p.get("usuario"))
+        if not v or not p.get("creado") or not p.get("desc"):
+            continue
+        when = datetime.fromtimestamp(p["creado"] / 1000, timezone.utc)
+        if when < NOW - timedelta(days=10):
+            continue
+        red = "Instagram" if v.get("plataforma") == "instagram" else "TikTok"
+        sec = "Vendedores de la competencia (TikTok)" if v.get("tipo") == "competencia" else "Vendedores Cresa (TikTok)"
+        add_item("sapo:" + pid, p["desc"], when, red, sec, geo_agencia(v.get("agencia")),
+                 views_weight(p.get("vistas")), dedupe=False)
+        n += 1
+    return n
+
+def leer_cuentas():
+    p = os.path.join(ROOT, "cuentas.csv")
+    if not os.path.exists(p):
+        return []
+    import csv
+    filas = [l for l in open(p, encoding="utf-8") if l.strip() and not l.lstrip().startswith("#")]
+    return [r for r in csv.DictReader(filas) if (r.get("usuario") or "").strip()]
+
+def geo_ciudad(txt):
+    if not txt:
+        return ""
+    return geo_agencia(txt)
+
+def tiktok_cuentas():
+    """Cuentas oficiales (marcas, cadenas, medios, políticos) de cuentas.csv: lee sus videos recientes
+    desde la página pública de inserción de TikTok, igual que SAPO."""
+    n = 0
+    for r in leer_cuentas():
+        if (r.get("plataforma") or "tiktok").strip().lower() != "tiktok":
+            continue
+        u = r["usuario"].strip().lstrip("@")
+        raw = get("https://www.tiktok.com/embed/@" + urllib.parse.quote(u), {"Referer": "https://www.tiktok.com/",
+                  "Accept-Language": "es-ES,es;q=0.9"})
+        if not raw:
+            continue
+        m = re.search(rb'<script id="__FRONTITY_CONNECT_STATE__"[^>]*>(.*?)</script>', raw, re.S)
+        if not m:
+            continue
+        try:
+            src = json.loads(m.group(1)).get("source", {}).get("data", {})
+        except Exception:
+            continue
+        neg = (r.get("negocio") or "").strip()
+        sec = neg if neg in C.SECTORS else None
+        for dat in src.values():
+            for v in dat.get("videoList") or []:
+                vid = str(v.get("id") or "")
+                if not vid.isdigit():
+                    continue
+                when = datetime.fromtimestamp(int(vid) >> 32, timezone.utc)  # el id de TikTok trae la fecha
+                add_item("tt:" + vid, v.get("desc") or "", when, "TikTok", sec or "Cuentas de marcas y medios",
+                         geo_ciudad(r.get("ciudad")), extra_text=neg)
+                n += 1
+        if not FIXTURES: time.sleep(1.5)
+    return n
+
+def instagram_cuentas():
+    """Cuentas de empresa o creador de Instagram de cuentas.csv, vía Business Discovery (API oficial de Meta).
+    Usa el mismo secreto IG_TOKEN que SAPO. Las cuentas personales no se pueden leer."""
+    tok = os.environ.get("IG_TOKEN", "").strip()
+    cuentas = [r for r in leer_cuentas() if (r.get("plataforma") or "").strip().lower() == "instagram"]
+    if not tok or not cuentas:
+        return 0
+    base_url = "https://graph.facebook.com/v21.0/"
+    raw = get(base_url + "me/accounts?" + urllib.parse.urlencode(
+        {"fields": "instagram_business_account{id}", "limit": 100, "access_token": tok}))
+    try:
+        base = next(p["instagram_business_account"]["id"] for p in json.loads(raw)["data"] if p.get("instagram_business_account"))
+    except Exception:
+        log("  ! Instagram: el token no administra ninguna cuenta de empresa")
+        return 0
+    n = 0
+    for r in cuentas:
+        u = r["usuario"].strip().lstrip("@")
+        f = "business_discovery.username(%s){media.limit(25){id,caption,timestamp,like_count,comments_count}}" % u
+        raw = get(base_url + base + "?" + urllib.parse.urlencode({"fields": f, "access_token": tok}))
+        if not raw:
+            continue
+        try:
+            media = json.loads(raw)["business_discovery"]["media"]["data"]
+        except Exception:
+            continue
+        neg = (r.get("negocio") or "").strip()
+        for m in media:
+            when = datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z")
+            add_item("ig:" + m["id"], m.get("caption") or "", when, "Instagram",
+                     neg if neg in C.SECTORS else "Cuentas de marcas y medios", geo_ciudad(r.get("ciudad")),
+                     extra_text=neg)
+            n += 1
+    return n
+
 # ---------- ejecución ----------
 def run():
     stats = {}
@@ -355,6 +493,9 @@ def run():
     stats["reddit"] = reddit()
     stats["x"] = x_api()
     stats["meta"] = meta_ads()
+    stats["sapo"] = sapo()
+    stats["tiktok"] = tiktok_cuentas()
+    stats["instagram"] = instagram_cuentas()
     return stats
 
 def save():

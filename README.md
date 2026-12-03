@@ -4,6 +4,7 @@ Nube de palabras que se actualiza sola: de qué hablan los retailers de electrod
 
 ## Cómo funciona
 - `scripts/update.py` corre cada 3 horas en GitHub Actions (`.github/workflows/actualizar.yml`), gratis.
+- Toma los videos de TikTok de los vendedores (Cresa y competencia) que ya recolecta SAPO (`monitor-lives-tiktok`, rama `data`) y los de las cuentas oficiales anotadas en `cuentas.csv`.
 - Lee Google Noticias Ecuador (búsquedas por cadena, marca, supermercado, política y por ciudad), Google Trends Ecuador, Reddit y, si hay claves, YouTube y X.
 - Guarda un archivo por día en `data/days/` (120 días de histórico) y `data/index.json`.
 - `index.html` (GitHub Pages) lee esos archivos y se refresca sola cada 10 minutos.
@@ -14,7 +15,8 @@ Nube de palabras que se actualiza sola: de qué hablan los retailers de electrod
 3. Actions → "Actualizar radar" → *Run workflow* para la primera carga (2–4 minutos).
 4. Opcional, YouTube gratis: crea una clave en Google Cloud Console (habilita "YouTube Data API v3") y guárdala en Settings → Secrets and variables → Actions como `YOUTUBE_API_KEY`.
 5. Opcional, X (de pago): guarda el token como `X_BEARER_TOKEN`.
-6. Opcional, Meta Ad Library (gratis): confirma tu identidad en facebook.com/ID, crea una app en developers.facebook.com, genera un token de usuario de larga duración (dura ~60 días, hay que renovarlo) y guárdalo como `META_TOKEN`. En Ecuador la API solo trae anuncios de política, elecciones y temas sociales; los comerciales de la competencia se ven con los enlaces "Anuncios en Meta" de la página.
+6. Instagram: copia el secreto `IG_TOKEN` de SAPO a este repositorio y anota cuentas de empresa o creador en `cuentas.csv`.
+7. Opcional, Meta Ad Library (gratis): confirma tu identidad en facebook.com/ID, crea una app en developers.facebook.com, genera un token de usuario de larga duración (dura ~60 días, hay que renovarlo) y guárdalo como `META_TOKEN`. En Ecuador la API solo trae anuncios de política, elecciones y temas sociales; los comerciales de la competencia se ven con los enlaces "Anuncios en Meta" de la página.
 
 ## Ajustes
 Todo lo editable está en `scripts/config.py`: búsquedas por negocio, ciudades, frases que cuentan como un solo término, palabras a ignorar y los diccionarios que asignan negocio y tema.

@@ -1,0 +1,5 @@
+# Cuentas oficiales que el radar lee además de los vendedores de SAPO.
+# plataforma: tiktok o instagram (Instagram solo cuentas de empresa o creador y requiere IG_TOKEN)
+# negocio: uno de: Retail de electrodomésticos, Marcas, Motos, E-commerce, Supermercados, Política y gobierno, Consumidor y economía, Cuentas de marcas y medios
+# ciudad: opcional (Guayaquil, Quito, Cuenca...). Escribe el usuario sin @. Las líneas con # se ignoran.
+plataforma,usuario,negocio,ciudad
