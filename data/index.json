@@ -1,0 +1,143 @@
+{
+"updated": "2026-12-03T13:24-05:00",
+"days": [
+"2026-11-26",
+"2026-11-27",
+"2026-11-28",
+"2026-11-29",
+"2026-11-30",
+"2026-12-01",
+"2026-12-02",
+"2026-12-03"
+],
+"dims": {
+"sector": [
+"Retail de electrodomésticos",
+"Marcas",
+"Motos",
+"E-commerce",
+"Supermercados",
+"Política y gobierno",
+"Consumidor y economía",
+"Tendencias generales"
+],
+"tema": [
+"Promociones",
+"Precios e impuestos",
+"Crédito y pagos",
+"Producto y lanzamientos",
+"Clima / El Niño",
+"Elecciones y política",
+"Seguridad",
+"Deportes",
+"Navidad",
+"Energía y servicios",
+"Otros"
+],
+"red": [
+"Noticias",
+"Google Trends",
+"YouTube",
+"Reddit",
+"X",
+"Anuncios Meta (política)"
+],
+"geo": [
+"",
+"Guayas|",
+"Manabí|",
+"Los Ríos|",
+"El Oro|",
+"Santa Elena|",
+"Esmeraldas|",
+"Santo Domingo|",
+"Pichincha|",
+"Azuay|",
+"Tungurahua|",
+"Loja|",
+"Chimborazo|",
+"Imbabura|",
+"Cotopaxi|",
+"Cañar|",
+"Bolívar|",
+"Carchi|",
+"Orellana|",
+"Sucumbíos|",
+"Napo|",
+"Pastaza|",
+"Morona Santiago|",
+"Zamora Chinchipe|",
+"Galápagos|",
+"Guayas|Guayaquil",
+"Guayas|Durán",
+"Guayas|Daule",
+"Guayas|Samborondón",
+"Guayas|Milagro",
+"Guayas|Playas",
+"Pichincha|Quito",
+"Pichincha|Tumbaco",
+"Azuay|Cuenca",
+"Manabí|Portoviejo",
+"Manabí|Manta",
+"Manabí|El Carmen",
+"Los Ríos|Babahoyo",
+"Los Ríos|Quevedo",
+"Los Ríos|Vinces",
+"Los Ríos|Ventanas",
+"El Oro|Machala",
+"Santa Elena|La Libertad",
+"Santa Elena|Salinas",
+"Esmeraldas|Esmeraldas",
+"Santo Domingo|Santo Domingo",
+"Tungurahua|Ambato",
+"Loja|Loja",
+"Chimborazo|Riobamba",
+"Imbabura|Ibarra",
+"Cotopaxi|Latacunga",
+"Orellana|El Coca",
+"Sucumbíos|Lago Agrio",
+"Napo|Tena",
+"Pastaza|Puyo",
+"Zamora Chinchipe|Zamora",
+"Galápagos|Puerto Ayora"
+],
+"regiones": {
+"Costa": [
+"Guayas",
+"Manabí",
+"Los Ríos",
+"El Oro",
+"Santa Elena",
+"Esmeraldas",
+"Santo Domingo"
+],
+"Sierra": [
+"Pichincha",
+"Azuay",
+"Tungurahua",
+"Loja",
+"Chimborazo",
+"Imbabura",
+"Cotopaxi",
+"Cañar",
+"Bolívar",
+"Carchi"
+],
+"Amazonía": [
+"Orellana",
+"Sucumbíos",
+"Napo",
+"Pastaza",
+"Morona Santiago",
+"Zamora Chinchipe"
+],
+"Galápagos": [
+"Galápagos"
+]
+}
+},
+"last_run": {
+"items": 2331,
+"nuevos": 1888
+}
+}
