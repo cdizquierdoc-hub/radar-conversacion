@@ -1,0 +1,385 @@
+# -*- coding: utf-8 -*-
+"""Robot del Radar de Conversación: lee fuentes públicas, extrae términos y guarda un archivo por día.
+Uso: python scripts/update.py            (en GitHub Actions cada 3 horas)
+     python scripts/update.py --fixtures carpeta   (prueba sin red, con XML/JSON guardados)"""
+import json, os, re, sys, time, unicodedata, hashlib, math
+import urllib.request, urllib.parse
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+
+sys.path.insert(0, os.path.dirname(__file__))
+import config as C
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "data")
+DAYS = os.path.join(DATA, "days")
+EC = timezone(timedelta(hours=-5))
+NOW = datetime.now(EC)
+KEEP_DAYS = 120
+UA = "Mozilla/5.0 (compatible; RadarConversacion/1.0; +https://github.com)"
+FIXTURES = sys.argv[sys.argv.index("--fixtures") + 1] if "--fixtures" in sys.argv else None
+LOG = []
+
+def log(*a):
+    s = " ".join(str(x) for x in a); LOG.append(s); print(s, flush=True)
+
+def norm(s):
+    s = unicodedata.normalize("NFD", s.lower())
+    return "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+
+def get(url, headers=None, tries=2):
+    if FIXTURES:
+        p = os.path.join(FIXTURES, hashlib.md5(url.encode()).hexdigest()[:10])
+        for ext in (".xml", ".json"):
+            if os.path.exists(p + ext):
+                return open(p + ext, "rb").read()
+        return None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
+            with urllib.request.urlopen(req, timeout=25) as r:
+                return r.read()
+        except Exception as e:
+            log("  ! fallo", url[:90], type(e).__name__, str(e)[:80])
+            time.sleep(2 + 3 * i)
+    return None
+
+# ---------- clasificación ----------
+GEO = C.geo_list()
+GEO_IDX = {g: i for i, g in enumerate(GEO)}
+CITY_RX = []
+for c in C.CIUDADES:
+    if len(c) == 2:
+        CITY_RX.append((re.compile(r"\b" + re.escape(norm(c[0])) + r"\b"), c[1] + "|" + c[0]))
+PROV_RX = []
+for reg in C.REGIONES.values():
+    for p in reg:
+        if p in ("El Oro", "Los Ríos", "Santa Elena", "Santo Domingo", "Loja", "Esmeraldas", "Napo", "Galápagos"):
+            # nombres que también son ciudad o palabra común: se exige "provincia de X" o solo X si no hay ciudad
+            PROV_RX.append((re.compile(r"\b(provincia de |prefectura de(l)? )" + re.escape(norm(p)) + r"\b"), p + "|"))
+        else:
+            PROV_RX.append((re.compile(r"\b" + re.escape(norm(p)) + r"\b"), p + "|"))
+
+def detect_geo(text_n, default=""):
+    for rx, g in CITY_RX:
+        if rx.search(text_n):
+            return g
+    for rx, g in PROV_RX:
+        if rx.search(text_n):
+            return g
+    return default
+
+def classify(text_n, table, default):
+    best, score = default, 0
+    for k, kws in table.items():
+        s = sum(1 for w in kws if w in text_n)
+        if s > score:
+            best, score = k, s
+    return best
+
+FRASES_D = {norm(f): f for f in C.FRASES}
+FRASES_N = sorted(FRASES_D, key=len, reverse=True)
+MEDIOS_N = set(norm(m) for m in C.MEDIOS)
+STOP = set(norm(w) for w in C.STOPWORDS)
+PROPER = set()
+for _qs in C.SECTOR_QUERIES.values():
+    for _q in _qs:
+        PROPER.update(norm(w) for w in re.findall(r"[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+", _q))
+PROPER.update(norm(w) for c in C.CIUDADES for w in c[0].split())
+PROPER.update(["noboa", "cynthia", "viteri", "pabel", "aquiles", "crecos", "supermaxi", "megamaxi", "temu", "shein"])
+WORD = re.compile(r"[a-záéíóúñü0-9][a-záéíóúñü0-9\-\.%]*", re.I)
+
+def clean_title(t):
+    t = re.sub(r"\s+[-–|]\s+[^-–|]{2,40}$", "", t.strip())  # quita " - Medio"
+    return t
+
+def terms_of(text):
+    """Devuelve dict norm -> forma visible. Frases + palabras + bigramas útiles."""
+    out = {}
+    n = norm(text)
+    for f in FRASES_N:
+        if re.search(r"\b" + re.escape(f) + r"\b", n):
+            out[f] = FRASES_D[f]
+            n = re.sub(r"\b" + re.escape(f) + r"\b", " | ", n)
+    toks = []
+    for m in WORD.finditer(text):
+        w = m.group(0).strip(".-")
+        wn = norm(w)
+        if not wn:
+            continue
+        toks.append((w, wn, m.start(), m.end()))
+    # palabras
+    seq = []
+    for w, wn, a0, a1 in toks:
+        bad = (wn in STOP or len(wn) < 3 or wn.isdigit() or wn in MEDIOS_N or re.fullmatch(r"[\d\.,%\-]+", wn))
+        seq.append(None if bad else (w, wn, a0, a1))
+        if not bad and not any(wn in f.split() for f in out):
+            if a0 == 0 and len(w) > 1 and w[1:].islower() and wn not in PROPER:
+                w = "\x00" + w  # inicio de titular: mayúscula dudosa (prioridad baja)
+            if wn not in out or out[wn].startswith("\x00"):
+                out[wn] = w
+    # bigramas de nombres propios (dos palabras seguidas con mayúscula: "Cynthia Viteri", "Gran Akí")
+    for a, b in zip(seq, seq[1:]):
+        if a and b and a[0][:1].isupper() and b[0][:1].isupper() and not text[a[3]:b[2]].strip():
+            k = a[1] + " " + b[1]
+            out[k] = a[0] + " " + b[0]
+    return out
+
+# ---------- estado ----------
+os.makedirs(DAYS, exist_ok=True)
+def load(p, d):
+    try:
+        return json.load(open(p, encoding="utf-8"))
+    except Exception:
+        return d
+
+SEEN_P = os.path.join(DATA, "seen.json")
+DISP_P = os.path.join(DATA, "display.json")
+seen = load(SEEN_P, {})
+disp = load(DISP_P, {})
+day_cache = {}
+
+def day_file(d):
+    if d not in day_cache:
+        raw = load(os.path.join(DAYS, d + ".json"), None)
+        agg = {}
+        if raw:
+            for r in raw["rows"]:
+                agg[(raw["terms"][r[0]], r[1], r[2], r[3], r[4])] = r[5]
+        day_cache[d] = agg
+    return day_cache[d]
+
+COUNT = {"items": 0, "nuevos": 0}
+
+def add_item(uid, title, when, red, sector=None, geo_default="", weight=1, extra_text="", whole_term=None):
+    COUNT["items"] += 1
+    if not title:
+        return
+    key = red + ":" + hashlib.md5(uid.encode()).hexdigest()[:16]
+    if key in seen:
+        return
+    d = when.astimezone(EC).date() if when else NOW.date()
+    if (NOW.date() - d).days > 10 or d > NOW.date():
+        return
+    seen[key] = d.isoformat()
+    COUNT["nuevos"] += 1
+    text = title + " " + extra_text
+    tn = norm(text)
+    sec = sector or classify(tn, C.SECTOR_KW, "Tendencias generales" if red == "Google Trends" else "Consumidor y economía")
+    tema = classify(tn, C.TEMA_KW, "Otros")
+    geo = detect_geo(tn, geo_default)
+    terms = {norm(whole_term): whole_term} if whole_term else terms_of(title)
+    agg = day_file(d.isoformat())
+    si, ti, ri, gi = C.SECTORS.index(sec), C.TEMAS.index(tema), C.REDES.index(red), GEO_IDX.get(geo, 0)
+    for tn_, shown in terms.items():
+        low = shown.startswith("\x00")
+        shown = shown.lstrip("\x00")
+        if tn_ not in disp or (disp[tn_][1] == 0 and not low):
+            disp[tn_] = [shown if not low else shown[:1].lower() + shown[1:], 0 if low else 1]
+        k = (tn_, si, ti, ri, gi)
+        agg[k] = agg.get(k, 0) + weight
+
+# ---------- fuentes ----------
+def gnews(q, sector=None, geo_default=""):
+    url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
+        {"q": q + " when:7d", "hl": "es-419", "gl": "EC", "ceid": "EC:es-419"})
+    raw = get(url)
+    if not raw:
+        return 0
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError:
+        return 0
+    n = 0
+    for it in root.iter("item"):
+        title = clean_title(it.findtext("title") or "")
+        link = it.findtext("guid") or it.findtext("link") or title
+        try:
+            when = parsedate_to_datetime(it.findtext("pubDate"))
+        except Exception:
+            when = None
+        add_item(link, title, when, "Noticias", sector, geo_default)
+        n += 1
+    return n
+
+def gtrends():
+    raw = get("https://trends.google.com/trending/rss?geo=EC")
+    if not raw:
+        return 0
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError:
+        return 0
+    ns = {"ht": "https://trends.google.com/trending/rss"}
+    n = 0
+    for it in root.iter("item"):
+        term = (it.findtext("title") or "").strip()
+        traffic = it.findtext("ht:approx_traffic", default="", namespaces=ns) or ""
+        num = int(re.sub(r"\D", "", traffic) or 100)
+        weight = max(1, round(math.log10(max(num, 10)) * 3 - 5))  # 200+≈2, 2000+≈5, 20000+≈8
+        news = " ".join((x.findtext("ht:news_item_title", default="", namespaces=ns) or "")
+                        for x in it.findall("ht:news_item", ns))
+        try:
+            when = parsedate_to_datetime(it.findtext("pubDate"))
+        except Exception:
+            when = NOW
+        add_item("gt:" + norm(term) + ":" + (when or NOW).strftime("%Y%m%d"), term, when, "Google Trends",
+                 None, "", weight, extra_text=news, whole_term=term)
+        n += 1
+    return n
+
+def youtube():
+    key = os.environ.get("YOUTUBE_API_KEY")
+    if not key or (NOW.hour not in (7, 8, 19, 20) and not FIXTURES):
+        return 0
+    after = (NOW - timedelta(days=3)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    n = 0
+    for q in C.YOUTUBE_QUERIES:
+        url = "https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode({
+            "part": "snippet", "q": q, "type": "video", "regionCode": "EC", "relevanceLanguage": "es",
+            "maxResults": 25, "publishedAfter": after, "key": key})
+        raw = get(url)
+        if not raw:
+            continue
+        for v in json.loads(raw).get("items", []):
+            sn = v.get("snippet", {})
+            when = datetime.fromisoformat(sn.get("publishedAt", "").replace("Z", "+00:00")) if sn.get("publishedAt") else None
+            add_item(v.get("id", {}).get("videoId", sn.get("title", "")), sn.get("title", ""), when, "YouTube",
+                     extra_text=sn.get("description", "")[:200])
+            n += 1
+    return n
+
+def reddit():
+    n = 0
+    for sub in C.REDDIT_SUBS:
+        raw = get(f"https://www.reddit.com/r/{sub}/new.json?limit=100")
+        if not raw:
+            continue
+        try:
+            posts = json.loads(raw)["data"]["children"]
+        except Exception:
+            continue
+        geo = {"Guayaquil": "Guayas|Guayaquil", "Quito": "Pichincha|Quito", "Cuenca": "Azuay|Cuenca"}.get(sub, "")
+        for p in posts:
+            d = p.get("data", {})
+            when = datetime.fromtimestamp(d.get("created_utc", 0), timezone.utc)
+            add_item(d.get("id", ""), d.get("title", ""), when, "Reddit", None, geo)
+            n += 1
+        time.sleep(2)
+    return n
+
+def x_api():
+    tok = os.environ.get("X_BEARER_TOKEN")
+    if not tok:
+        return 0
+    n = 0
+    for q in C.X_QUERIES:
+        url = "https://api.twitter.com/2/tweets/search/recent?" + urllib.parse.urlencode(
+            {"query": q + " -is:retweet", "max_results": 100, "tweet.fields": "created_at"})
+        raw = get(url, {"Authorization": "Bearer " + tok})
+        if not raw:
+            continue
+        for t in json.loads(raw).get("data", []):
+            when = datetime.fromisoformat(t["created_at"].replace("Z", "+00:00"))
+            add_item(t["id"], t.get("text", ""), when, "X")
+            n += 1
+    return n
+
+def meta_ads():
+    """Biblioteca de Anuncios de Meta (gratis, requiere META_TOKEN). En Ecuador la API solo trae
+    anuncios de política, elecciones y temas sociales; los anuncios comerciales no salen por la API."""
+    tok = os.environ.get("META_TOKEN")
+    if not tok:
+        return 0
+    ver = os.environ.get("META_API_VERSION", "v26.0")
+    since = (NOW - timedelta(days=7)).strftime("%Y-%m-%d")
+    n = 0
+    for q in C.META_QUERIES:
+        url = f"https://graph.facebook.com/{ver}/ads_archive?" + urllib.parse.urlencode({
+            "search_terms": q, "ad_reached_countries": '["EC"]', "ad_type": "POLITICAL_AND_ISSUE_ADS",
+            "ad_active_status": "ALL", "ad_delivery_date_min": since, "limit": 100,
+            "fields": "id,page_name,ad_creative_bodies,ad_creative_link_titles,ad_delivery_start_time,delivery_by_region",
+            "access_token": tok})
+        raw = get(url)
+        if not raw:
+            continue
+        try:
+            items = json.loads(raw).get("data", [])
+        except Exception:
+            continue
+        for a in items:
+            body = " ".join((a.get("ad_creative_link_titles") or []) + (a.get("ad_creative_bodies") or [])[:1])[:400]
+            regs = sorted(a.get("delivery_by_region") or [], key=lambda r: -float(r.get("percentage", 0) or 0))
+            geo = ""
+            if regs:
+                rn = norm(regs[0].get("region", ""))
+                geo = next((p + "|" for reg in C.REGIONES.values() for p in reg if norm(p) in rn), "")
+            try:
+                when = datetime.fromisoformat(a.get("ad_delivery_start_time", "")[:10]).replace(tzinfo=EC)
+            except Exception:
+                when = NOW
+            if when < NOW - timedelta(days=7):
+                when = NOW  # anuncio que sigue activo: cuenta en el día en que se lo ve
+            add_item(a.get("id", body) + when.strftime("%Y%m%d"), body, when, "Anuncios Meta (política)",
+                     "Política y gobierno", geo, extra_text=a.get("page_name", ""))
+            n += 1
+        if not FIXTURES: time.sleep(1)
+    return n
+
+# ---------- ejecución ----------
+def run():
+    stats = {}
+    for sec, qs in C.SECTOR_QUERIES.items():
+        for q in qs:
+            stats["gn:" + q] = gnews(q, sec)
+            if not FIXTURES: time.sleep(1.2)
+    for c in C.CIUDADES:
+        stats["gn:" + c[0]] = gnews(f'"{c[0]}" Ecuador', None, c[1] + "|" + c[0])
+        if not FIXTURES: time.sleep(1.2)
+    stats["trends"] = gtrends()
+    stats["youtube"] = youtube()
+    stats["reddit"] = reddit()
+    stats["x"] = x_api()
+    stats["meta"] = meta_ads()
+    return stats
+
+def save():
+    cutoff = (NOW.date() - timedelta(days=KEEP_DAYS)).isoformat()
+    for f in os.listdir(DAYS):
+        if f.endswith(".json") and f[:-5] < cutoff:
+            os.remove(os.path.join(DAYS, f))
+    for d, agg in day_cache.items():
+        if not agg:
+            continue
+        old = (NOW.date() - datetime.fromisoformat(d).date()).days > 2
+        tot = {}
+        for (t, *_), v in agg.items():
+            tot[t] = tot.get(t, 0) + v
+        # en días cerrados se eliminan los términos que aparecieron una sola vez (ruido)
+        keep = {k: v for k, v in agg.items() if not old or tot[k[0]] >= 2}
+        terms = sorted({k[0] for k in keep})
+        ti = {t: i for i, t in enumerate(terms)}
+        rows = sorted([[ti[k[0]], k[1], k[2], k[3], k[4], v] for k, v in keep.items()])
+        with open(os.path.join(DAYS, d + ".json"), "w", encoding="utf-8") as f:
+            json.dump({"date": d, "terms": [disp.get(t, [t])[0] for t in terms], "rows": rows},
+                      f, ensure_ascii=False, separators=(",", ":"))
+    days = sorted(f[:-5] for f in os.listdir(DAYS) if f.endswith(".json"))
+    lim = (NOW.date() - timedelta(days=14)).isoformat()
+    json.dump({k: v for k, v in seen.items() if v >= lim}, open(SEEN_P, "w"), separators=(",", ":"))
+    used = set()
+    for d in days[-3:]:
+        for t in load(os.path.join(DAYS, d + ".json"), {"terms": []})["terms"]:
+            used.add(norm(t))
+    json.dump({k: v for k, v in disp.items() if k in used or len(disp) < 40000}, open(DISP_P, "w", encoding="utf-8"),
+              ensure_ascii=False, separators=(",", ":"))
+    index = {"updated": NOW.isoformat(timespec="minutes"), "days": days,
+             "dims": {"sector": C.SECTORS, "tema": C.TEMAS, "red": C.REDES, "geo": GEO, "regiones": C.REGIONES},
+             "last_run": COUNT}
+    json.dump(index, open(os.path.join(DATA, "index.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+
+if __name__ == "__main__":
+    s = run()
+    save()
+    log("Fuentes:", json.dumps({k: v for k, v in s.items() if not k.startswith("gn:")}),
+        "| noticias:", sum(v for k, v in s.items() if k.startswith("gn:")), "| ítems nuevos:", COUNT["nuevos"])
