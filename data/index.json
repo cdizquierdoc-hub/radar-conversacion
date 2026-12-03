@@ -1,6 +1,9 @@
 {
-"updated": "2026-12-03T13:31-05:00",
+"updated": "2026-12-03T13:42-05:00",
 "days": [
+"2026-11-23",
+"2026-11-24",
+"2026-11-25",
 "2026-11-26",
 "2026-11-27",
 "2026-11-28",
@@ -19,7 +22,10 @@
 "Supermercados",
 "Política y gobierno",
 "Consumidor y economía",
-"Tendencias generales"
+"Tendencias generales",
+"Vendedores Cresa (TikTok)",
+"Vendedores de la competencia (TikTok)",
+"Cuentas de marcas y medios"
 ],
 "tema": [
 "Promociones",
@@ -40,7 +46,9 @@
 "YouTube",
 "Reddit",
 "X",
-"Anuncios Meta (política)"
+"Anuncios Meta (política)",
+"TikTok",
+"Instagram"
 ],
 "geo": [
 "",
@@ -137,7 +145,7 @@
 }
 },
 "last_run": {
-"items": 1963,
-"nuevos": 1620
+"items": 2371,
+"nuevos": 729
 }
 }
