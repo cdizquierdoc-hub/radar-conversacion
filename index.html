@@ -3,254 +3,267 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Radar de Conversación</title>
+<title>Radar · Conversación Ecuador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=REM:wght@300;400;500;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: horario suizo de una sala de prensa; preciso, sin adornos.
-   IDEA: tablero de salidas que muestra lo que la gente está diciendo ahora.
-   PICTURE: la nube de palabras, grande, al centro de la primera pantalla.
-   COLOUR and TYPE: blanco, negro, rojo señal #e4002b, un gris; Archivo ancho 800 + Archivo.
-   LAYOUT: borde izquierdo estricto, regla gruesa arriba, filtros en una franja, nube, ranking y detalle. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#707070,#9a9a9a);--line:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f4f4f4,#181818);--red:#e4002b}
+/* VOICE: herramienta de la familia PILAS / SAPO: tranquila, ordenada, pocas palabras.
+   IDEA: un radar: una sola pantalla con la nube al centro y el resto en segundo plano.
+   PICTURE: la nube de palabras dentro de una tarjeta amplia.
+   COLOUR and TYPE: morado #3D2A63, lavanda #A78BE6, coral #FF5F53 sobre la paleta de PILAS; REM + Barlow.
+   LAYOUT: barra superior, titular, una franja de 4 controles, nube; ranking y detalle debajo. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#F3F1F8,#15111F);--sf:light-dark(#FFFFFF,#1E1830);--sf2:light-dark(#F7F5FC,#271F3E);
+ --ink:light-dark(#241C35,#EEEAF7);--ink2:light-dark(#6B6383,#A79FC2);--line:light-dark(#DDD7EA,#382F55);
+ --brand:light-dark(#64489D,#A78BE6);--tag:light-dark(#FF453C,#FF5F53);--top:#3D2A63}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3.4vw,48px) max(4vw,16px);max-width:1320px;margin:0 auto}
-header.band{border-top:10px solid var(--ink);padding-bottom:8px}
-h1{font:800 clamp(30px,4.6vw,52px)/1.04 Archivo;font-stretch:112%;margin:0 0 10px;text-wrap:balance}
-h1 em{font-style:normal;color:var(--red)}
-h2{font:800 22px/1.2 Archivo;font-stretch:112%;margin:0 0 12px}
-.sub{color:var(--mut);margin:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
-.live{display:inline-flex;align-items:center;gap:6px}.live i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:p 2s infinite}
-@keyframes p{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.live i{animation:none}}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px 18px;padding-top:8px;padding-bottom:8px}
-.f label,.f .lb{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
-select,input[type=date],input[type=search],input[type=text]{width:100%;font:16px Archivo;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:4px;padding:9px 10px;min-height:44px}
-select:focus,input:focus,button:focus-visible,.w:focus{outline:2px solid var(--red);outline-offset:2px}
-.wide{grid-column:1/-1}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 REM,Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.top{background:var(--top);color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.top b{font:700 19px/1 REM,Barlow,system-ui,sans-serif}.top span{color:rgba(255,255,255,.7);font-size:13px}
+.top .live{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13px;color:rgba(255,255,255,.8)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--tag);animation:p 2.4s infinite}
+@keyframes p{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.live i{animation:none}}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,36px) max(4vw,16px) 48px;display:grid;gap:16px}
+h1{font:700 clamp(26px,3.6vw,40px)/1.12 REM;letter-spacing:-.4px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--tag)}
+.meta{color:var(--ink2);font-size:13.5px;margin-top:6px}
+.bar{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:center}
+@media(max-width:900px){.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar .seg{grid-column:1/-1}}
+.seg{display:flex;background:var(--sf);border:1px solid var(--line);border-radius:999px;padding:3px;overflow-x:auto}
+.seg button{border:0;background:none;border-radius:999px;padding:8px 14px;min-height:38px;cursor:pointer;color:var(--ink2);font-weight:500;white-space:nowrap;flex:1 0 auto}
+.seg button[aria-pressed=true]{background:var(--brand);color:light-dark(#fff,#1B1428);font-weight:600}
+select,input[type=search],input[type=text]{width:100%;background:var(--sf);border:1px solid var(--line);border-radius:999px;padding:9px 16px;min-height:44px;font-size:15px;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+select:focus,input:focus,button:focus-visible,.w:focus{outline:2px solid var(--brand);outline-offset:2px}
+.more{border:0;background:none;color:var(--brand);font-weight:600;cursor:pointer;padding:8px 6px;min-height:44px;white-space:nowrap}
+.panel{background:var(--sf);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:grid;gap:14px}
+.panel[hidden]{display:none}
+.lb{font-size:12.5px;color:var(--ink2);margin-bottom:6px;display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip,.seg button,.btn{font:600 14px Archivo;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;min-height:40px;cursor:pointer}
-.chip[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.chip.all{border-style:dashed}
-.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:999px 0 0 999px}.seg button:last-child{border-radius:0 999px 999px 0;margin-left:-1.5px}
-.dates{display:flex;gap:8px}.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:8px}.chk input{width:20px;height:20px;accent-color:var(--red)}
-.fig{position:relative;height:clamp(360px,52vw,580px);border-top:3px solid var(--ink);border-bottom:1px solid var(--line)}
+.chip{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;font-size:13.5px;color:var(--ink2)}
+.chip[aria-pressed=true]{border-color:var(--brand);color:var(--brand);background:var(--sf2);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2);cursor:pointer}.chk input{width:18px;height:18px;accent-color:var(--brand)}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:22px}
+.fig{position:relative;height:clamp(380px,50vw,560px)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.w{cursor:pointer;transition:opacity .15s}.w:hover{opacity:.6}
-.msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);padding:24px}
-.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+.w{cursor:pointer;transition:opacity .15s}.w:hover{opacity:.55}
+.msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink2);padding:24px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
-.rk{list-style:none;margin:0;padding:0;counter-reset:r}
-.rk li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}
-.rk li::before{counter-increment:r;content:counter(r);font:800 20px Archivo;font-stretch:112%;color:var(--mut);text-align:right}
-.rk li:nth-child(-n+3)::before{color:var(--red)}
-.rk .bar{height:6px;background:var(--soft);margin-top:4px}.rk .bar i{display:block;height:100%;background:var(--ink)}
-.rk li:nth-child(-n+3) .bar i{background:var(--red)}
-.rk .n{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
-.rk small{color:var(--mut);font-size:13px}
-.det{border-top:3px solid var(--ink);padding-top:12px}
-.det .big{font:800 clamp(28px,4vw,44px)/1.05 Archivo;font-stretch:112%;margin:0 0 4px;overflow-wrap:anywhere}
-.spark{height:90px;position:relative;margin:12px 0}.spark svg{position:absolute;inset:0;width:100%;height:100%}
-.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:4px 10px;font-size:14px;align-items:center}
-.kv .b{height:8px;background:var(--soft)}.kv .b i{display:block;height:100%;background:var(--ink)}
-.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.links a{font:600 14px Archivo;color:var(--ink);border:1.5px solid var(--line);border-radius:4px;padding:8px 11px;text-decoration:none}
-.links a:hover{border-color:var(--ink)}
-.note{font-size:14px;color:var(--mut);max-width:72ch}
-details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:700}
-.hide{display:none}
-@media(max-width:600px){.f.hide-m{display:none}.dates{flex-direction:column}}
+.cols .card{padding:20px 22px}
+h2{font:600 16px/1.3 REM,Barlow,system-ui,sans-serif;margin-bottom:12px}
+.rk{list-style:none;padding:0;counter-reset:r}
+.rk li{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.rk li:last-child{border:0}
+.rk li::before{counter-increment:r;content:counter(r);color:var(--ink2);font-size:13px;text-align:right}
+.rk .b{height:4px;border-radius:4px;background:var(--sf2);margin-top:5px}.rk .b i{display:block;height:100%;border-radius:4px;background:var(--brand)}
+.rk li:nth-child(-n+3) .b i{background:var(--tag)}
+.rk .n{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.rk small{color:var(--ink2);font-size:12.5px}
+.big{font:700 clamp(26px,3.4vw,36px)/1.1 REM;overflow-wrap:anywhere}
+.note{color:var(--ink2);font-size:14px}
+.spark{height:84px;position:relative;margin:14px 0}.spark svg{position:absolute;inset:0;width:100%;height:100%}
+.kv{display:grid;grid-template-columns:8em minmax(0,1fr) auto;gap:6px 10px;font-size:13.5px;align-items:center}
+.kv .b{height:6px;border-radius:6px;background:var(--sf2)}.kv .b i{display:block;height:100%;border-radius:6px;background:var(--brand)}
+h3{font:600 13.5px REM,Barlow,system-ui,sans-serif;color:var(--ink2);margin:16px 0 8px}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.links a{font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;text-decoration:none}
+.links a:hover{border-color:var(--brand);color:var(--brand)}
+footer{color:var(--ink2);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+footer a,footer button{color:var(--ink2);background:none;border:0;cursor:pointer;text-decoration:underline;padding:0;font-size:13px}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--sf);color:var(--ink);max-width:640px;padding:22px 24px}
+dialog::backdrop{background:rgba(10,6,20,.55)}
+dialog p{margin:0 0 10px;font-size:14px;color:var(--ink2)}dialog b{color:var(--ink)}
 </style>
 </head>
 <body>
-<header class="band">
-  <h1 id="title">Radar de conversación de Ecuador</h1>
-  <p class="sub"><span class="live"><i></i><span id="upd">Cargando datos…</span></span><span id="cnt"></span><span>Se actualiza solo cada 3 horas</span></p>
-</header>
+<div class="top"><b>Radar</b><span>Lo que se habla en Ecuador</span><div class="live"><i></i><span id="upd">Cargando…</span></div></div>
 
-<section class="band filters" aria-label="Filtros">
-  <div class="f"><label for="per">Período</label>
-    <select id="per"><option value="1">Hoy</option><option value="7" selected>Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="all">Todo el histórico</option><option value="custom">Personalizado…</option></select>
-    <div class="dates hide" id="dts" style="margin-top:8px"><input type="date" id="d1" aria-label="Desde"><input type="date" id="d2" aria-label="Hasta"></div>
+<main>
+  <header><h1 id="title">Radar de conversación</h1><p class="meta" id="cnt"></p></header>
+
+  <div class="bar">
+    <div class="seg" id="per" role="group" aria-label="Período"><button type="button" data-v="1">Hoy</button><button type="button" data-v="7">7 días</button><button type="button" data-v="30">30 días</button><button type="button" data-v="90">90 días</button></div>
+    <select id="who" aria-label="Quién habla"></select>
+    <select id="zone" aria-label="Zona"></select>
+    <button type="button" class="more" id="moreBtn" aria-expanded="false">Más filtros</button>
   </div>
-  <div class="f"><label for="reg">Región</label><select id="reg"></select></div>
-  <div class="f"><label for="prov">Provincia</label><select id="prov"></select></div>
-  <div class="f"><label for="city">Ciudad / zona</label><select id="city"></select>
-    <label class="chk"><input type="checkbox" id="nat"> Sumar la conversación nacional</label>
-    <label class="chk"><input type="checkbox" id="hp"> Ocultar nombres de ciudades y provincias</label></div>
-  <div class="f wide"><span class="lb">Negocio / quién habla</span><div class="chips" id="c-sector"></div></div>
-  <div class="f wide"><span class="lb">Tema</span><div class="chips" id="c-tema"></div></div>
-  <div class="f"><span class="lb">Red / fuente</span><div class="chips" id="c-red"></div></div>
-  <div class="f"><span class="lb">Métrica</span><div class="seg" id="met"><button type="button" data-m="vol" aria-pressed="true">Más mencionados</button><button type="button" data-m="up" aria-pressed="false">En alza</button></div></div>
-  <div class="f"><label for="q">Buscar término</label><input type="search" id="q" placeholder="ej. televisor, Crecos, lluvias"></div>
-  <div class="f hide-m"><label for="ex">Excluir palabras (separadas por coma)</label><input type="text" id="ex" placeholder="ej. ecuador, guayaquil"></div>
-  <div class="f hide-m"><label for="nw">Palabras en la nube: <b id="nwv">70</b></label><input type="range" id="nw" min="20" max="150" step="10" value="70" style="width:100%;accent-color:var(--red)"></div>
-  <div class="f" style="align-self:end"><button type="button" class="btn" id="reset">Limpiar filtros</button></div>
-</section>
 
-<section class="band" style="padding-top:0">
-  <p class="note" style="margin:0 0 10px">Anuncios activos de la competencia en Facebook e Instagram: <span id="adl"></span></p>
-  <div class="fig" id="fig"><svg id="cloud" role="img" aria-label="Nube de palabras"></svg><div class="msg" id="msg">Cargando…</div></div>
-</section>
-
-<section class="band cols">
-  <div><h2 id="rkt">Los 25 términos más mencionados</h2><ol class="rk" id="rk"></ol></div>
-  <div class="det" id="det"><p class="note">Toca una palabra de la nube o del ranking para ver su evolución, en qué red y en qué zonas se mueve, y abrir la búsqueda en vivo en TikTok, Instagram, X o Facebook.</p></div>
-</section>
-
-<section class="band">
-  <details><summary>De dónde salen los datos</summary>
-    <div class="note">
-      <p>Un robot gratuito (GitHub Actions) corre cada 3 horas y lee: <b>Google Noticias Ecuador</b> (agrupa El Universo, Primicias, Expreso, Extra, El Comercio, Teleamazonas, Vistazo y medios locales) con búsquedas por cadena, marca, supermercado, política y por cada ciudad; <b>Google Trends Ecuador</b> (lo que más se busca, ponderado por volumen); <b>YouTube</b> (títulos de videos publicados en Ecuador, si hay clave de API) y <b>Reddit</b> (r/ecuador, r/Guayaquil, r/Quito, r/Cuenca). Si se agrega una clave de la API de X, también cuenta publicaciones de X. Con un token gratuito de la <b>Biblioteca de Anuncios de Meta</b> suma los anuncios de política, elecciones y temas sociales que circulan en Ecuador (la API de Meta no entrega los anuncios comerciales fuera de Europa; esos se abren con el botón "Anuncios en Meta").</p>
-      <p><b>TikTok:</b> el radar toma los videos de los vendedores de Cresa y de la competencia que ya recolecta SAPO (más de 400 cuentas), y los de las cuentas oficiales anotadas en <code>cuentas.csv</code>. Cada video suma según sus vistas (sin vistas = 1, unas 1.000 = 4, unas 100.000 = 6) y se ubica en la ciudad de su agencia. <b>Instagram:</b> cuentas de empresa o creador de <code>cuentas.csv</code>, por la API oficial de Meta (secreto IG_TOKEN, el mismo de SAPO).</p>
-      <p>Cada titular o publicación suma 1 a cada término que contiene; una tendencia de Google suma de 2 a 8 según su volumen. El negocio y el tema se asignan por palabras clave; la ciudad, cuando el texto la nombra o vino de la búsqueda de esa ciudad. Lo nacional son las piezas sin una ciudad o provincia identificable.</p>
-      <p>Lo que no entra: búsquedas abiertas y comentarios de TikTok, cuentas personales de Instagram y Facebook en general; para eso están los botones de búsqueda en vivo del detalle de cada palabra.</p>
+  <div class="panel" id="more" hidden>
+    <div class="row">
+      <div class="seg" id="met" role="group" aria-label="Métrica" style="max-width:340px"><button type="button" data-m="vol">Más mencionados</button><button type="button" data-m="up">En alza</button></div>
+      <input type="search" id="q" placeholder="Buscar un término" style="max-width:280px">
     </div>
-  </details>
-  <details><summary>Copiar la vista actual como CSV</summary>
-    <p class="note">Copia el ranking filtrado (término, negocio, tema, menciones) para pegarlo en Excel.</p>
-    <button type="button" class="btn" id="copy">Copiar CSV</button> <span id="copied" class="note"></span>
-  </details>
-</section>
+    <div><span class="lb">Tema</span><div class="chips" id="c-tema"></div></div>
+    <div><span class="lb">Fuente</span><div class="chips" id="c-red"></div></div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="hp"> Ocultar nombres de lugares</label>
+      <label class="chk"><input type="checkbox" id="nat"> En una zona, sumar lo nacional</label>
+      <input type="text" id="ex" placeholder="Excluir palabras, separadas por coma" style="max-width:320px">
+      <button type="button" class="more" id="reset" style="margin-left:auto">Limpiar todo</button>
+    </div>
+  </div>
+
+  <div class="card fig" id="fig"><svg id="cloud" role="img" aria-label="Nube de palabras"></svg><div class="msg" id="msg">Cargando…</div></div>
+
+  <div class="cols">
+    <div class="card"><h2 id="rkt">Más mencionados</h2><ol class="rk" id="rk"></ol></div>
+    <div class="card" id="det"><h2>Detalle</h2><p class="note">Toca una palabra para ver cómo se mueve, dónde y en qué fuente, y abrirla en vivo en TikTok, Instagram, X o Facebook.</p></div>
+  </div>
+
+  <footer><span id="adl"></span><button type="button" id="how">¿De dónde salen los datos?</button><button type="button" id="copy">Copiar como CSV</button><span id="copied"></span></footer>
+</main>
+
+<dialog id="dlg">
+  <p><b>Se actualiza solo cada 3 horas.</b> Un robot gratuito de GitHub lee las fuentes y guarda los términos por día, negocio, tema, fuente y ciudad.</p>
+  <p><b>TikTok:</b> los videos de los vendedores de Cresa y de la competencia que recolecta SAPO, más las cuentas oficiales anotadas en <code>cuentas.csv</code>. Cada video suma según sus vistas y se ubica en la ciudad de su agencia. <b>Instagram:</b> cuentas de empresa o creador, por la API oficial de Meta.</p>
+  <p><b>Noticias:</b> Google Noticias Ecuador con búsquedas por cadena, marca, supermercado, política y por ciudad. <b>Google Trends</b> Ecuador, y YouTube, X y anuncios políticos de Meta cuando hay clave.</p>
+  <p>No entran las búsquedas abiertas ni los comentarios de TikTok, ni las cuentas personales de Instagram y Facebook: para eso están los botones de búsqueda en vivo del detalle de cada palabra.</p>
+  <form method="dialog"><button class="more" style="padding-left:0">Cerrar</button></form>
+</dialog>
 
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-// Fuente de datos: en GitHub Pages lee el archivo crudo del repo (se refresca sin esperar a Pages)
 let BASE='data/';
-{const h=location.hostname,m=h.match(/^([^.]+)\.github\.io$/),seg=location.pathname.split('/').filter(Boolean);
+{const m=location.hostname.match(/^([^.]+)\.github\.io$/),seg=location.pathname.split('/').filter(Boolean);
  if(m&&seg.length)BASE=`https://raw.githubusercontent.com/${m[1]}/${seg[0]}/main/data/`;}
-const S={idx:null,days:new Map(),sector:new Set(),tema:new Set(),red:new Set(),reg:'',prov:'',city:'',nat:false,hp:true,met:'vol',q:'',ex:'',nw:70,per:'7',d1:'',d2:'',sel:null,last:[]};
-try{Object.assign(S,JSON.parse(localStorage.getItem('radar-f')||'{}'),{days:new Map(),idx:null,sel:null,last:[]});['sector','tema','red'].forEach(k=>S[k]=new Set(S[k]||[]))}catch(e){}
-const save=()=>{try{localStorage.setItem('radar-f',JSON.stringify({sector:[...S.sector],tema:[...S.tema],red:[...S.red],reg:S.reg,prov:S.prov,city:S.city,nat:S.nat,hp:S.hp,met:S.met,ex:S.ex,nw:S.nw,per:S.per,d1:S.d1,d2:S.d2}))}catch(e){}};
+const S={idx:null,days:new Map(),who:'',zone:'',tema:new Set(),red:new Set(),nat:false,hp:true,met:'vol',q:'',ex:'',per:'7',sel:null,last:[]};
+try{const L=JSON.parse(localStorage.getItem('radar-v2')||'{}');Object.assign(S,L,{days:new Map(),idx:null,sel:null,last:[],tema:new Set(L.tema||[]),red:new Set(L.red||[])})}catch(e){}
+const save=()=>{try{localStorage.setItem('radar-v2',JSON.stringify({who:S.who,zone:S.zone,tema:[...S.tema],red:[...S.red],nat:S.nat,hp:S.hp,met:S.met,ex:S.ex,per:S.per}))}catch(e){}};
+const zoneOf=()=>{const[t,v]=S.zone.split('|');return{reg:t==='r'?v:'',prov:t==='p'?v:'',city:t==='c'?v:''}};
 
-async function getJSON(u){const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
+async function getJSON(u){const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
 async function loadIndex(){
   try{S.idx=await getJSON(BASE+'index.json')}catch(e){if(BASE!=='data/'){BASE='data/';try{S.idx=await getJSON(BASE+'index.json')}catch(e2){}}}
-  if(!S.idx){$('#msg').textContent='Todavía no hay datos: el robot aún no ha corrido. Vuelve en unos minutos.';$('#upd').textContent='Sin datos';return false}
+  if(!S.idx){$('#msg').textContent='Todavía no hay datos. Vuelve en unos minutos.';$('#upd').textContent='Sin datos';return false}
   prep(S.idx.dims);return true}
 function prep(D){D.regOf={};for(const[r,ps]of Object.entries(D.regiones))ps.forEach(p=>D.regOf[p]=r);
   D.geoP=D.geo.map(g=>{const[p,c]=g.split('|');return{p:p||'',c:c||''}});
   D.places=new Set(D.geoP.flatMap(g=>[g.p,g.c]).filter(Boolean).map(norm).concat(['ecuador','guayas','pichincha']))}
 const ds=d=>d.toISOString().slice(0,10);
-function range(){const days=S.idx.days;if(!days.length)return[[],[]];const last=days[days.length-1];
-  let a,b=last;if(S.per==='custom'&&S.d1&&S.d2){a=S.d1<S.d2?S.d1:S.d2;b=S.d1<S.d2?S.d2:S.d1}else if(S.per==='all'){a=days[0]}else{const n=+S.per||7;const t=new Date(last+'T12:00:00Z');t.setUTCDate(t.getUTCDate()-n+1);a=ds(t)}
-  const cur=days.filter(d=>d>=a&&d<=b);const len=Math.round((new Date(b+'T12:00:00Z')-new Date(a+'T12:00:00Z'))/864e5)+1;
-  const pa=new Date(a+'T12:00:00Z');pa.setUTCDate(pa.getUTCDate()-len);const pb=new Date(a+'T12:00:00Z');pb.setUTCDate(pb.getUTCDate()-1);
-  return[cur,days.filter(d=>d>=ds(pa)&&d<=ds(pb)),a,b]}
-async function ensure(list,force){const need=list.filter(d=>force||!S.days.has(d));let k=0;
+function range(){const days=S.idx.days;if(!days.length)return[[],[]];const b=days[days.length-1];
+  const n=+S.per||7,t=new Date(b+'T12:00:00Z');t.setUTCDate(t.getUTCDate()-n+1);const a=ds(t);
+  const pa=new Date(a+'T12:00:00Z');pa.setUTCDate(pa.getUTCDate()-n);const pb=new Date(a+'T12:00:00Z');pb.setUTCDate(pb.getUTCDate()-1);
+  return[days.filter(d=>d>=a&&d<=b),days.filter(d=>d>=ds(pa)&&d<=ds(pb)),a,b]}
+async function ensure(list){const need=list.filter(d=>!S.days.has(d));let k=0;
   await Promise.all(need.map(async d=>{try{S.days.set(d,await getJSON(BASE+'days/'+d+'.json'))}catch(e){S.days.set(d,{terms:[],rows:[]})}k++;$('#msg').textContent=`Cargando ${k} de ${need.length} días…`}))}
-function geoOk(gi){const D=S.idx.dims,g=D.geoP[gi];
-  if(!S.reg&&!S.prov&&!S.city)return true; if(!g.p)return S.nat;
-  if(S.city)return g.c===S.city; if(S.prov)return g.p===S.prov; return D.regOf[g.p]===S.reg}
-function agg(list,onlyTerm){const out=new Map(),exs=new Set(S.ex.split(',').map(s=>norm(s.trim())).filter(Boolean));if(S.hp&&onlyTerm===undefined)S.idx.dims.places.forEach(p=>exs.add(p));
+function geoOk(gi,z){const D=S.idx.dims,g=D.geoP[gi];
+  if(!z.reg&&!z.prov&&!z.city)return true;if(!g.p)return S.nat;
+  if(z.city)return g.c===z.city;if(z.prov)return g.p===z.prov;return D.regOf[g.p]===z.reg}
+function agg(list,onlyTerm){const out=new Map(),z=zoneOf(),who=S.who===''?-1:+S.who,exs=new Set(S.ex.split(',').map(s=>norm(s.trim())).filter(Boolean));
+  if(S.hp&&onlyTerm===undefined)S.idx.dims.places.forEach(p=>exs.add(p));
   for(const d of list){const f=S.days.get(d);if(!f)continue;const tn=f.terms.map(norm);
     for(const[ti,si,mi,ri,gi,v]of f.rows){const k=tn[ti];if(onlyTerm!==undefined&&k!==onlyTerm)continue;if(exs.has(k))continue;
-      if(S.sector.size&&!S.sector.has(si))continue;if(S.tema.size&&!S.tema.has(mi))continue;if(S.red.size&&!S.red.has(ri))continue;if(!geoOk(gi))continue;
+      if(who>=0&&si!==who)continue;if(S.tema.size&&!S.tema.has(mi))continue;if(S.red.size&&!S.red.has(ri))continue;if(!geoOk(gi,z))continue;
       let o=out.get(k);if(!o){o={k,t:f.terms[ti],v:0,sec:{},tem:{},red:{},geo:{},day:{}};out.set(k,o)}
       o.v+=v;o.sec[si]=(o.sec[si]||0)+v;o.tem[mi]=(o.tem[mi]||0)+v;o.red[ri]=(o.red[ri]||0)+v;o.geo[gi]=(o.geo[gi]||0)+v;o.day[d]=(o.day[d]||0)+v}}
   return out}
 const top=o=>{let b=null,m=-1;for(const k in o)if(o[k]>m){m=o[k];b=+k}return b};
+const zoneName=()=>{const z=zoneOf();return z.city||z.prov||z.reg||'Ecuador'};
 
-async function render(force){
-  if(!S.idx)return;save();const[cur,prev,a,b]=range();
-  await ensure(S.met==='up'?cur.concat(prev):cur,force);
+async function render(){
+  if(!S.idx)return;save();syncControls();const[cur,prev,a,b]=range();
+  await ensure(S.met==='up'?cur.concat(prev):cur);
   const A=agg(cur);let list=[...A.values()];
   if(S.met==='up'){const P=agg(prev);const mx=Math.max(1,...list.map(o=>o.v));
-    list=list.filter(o=>o.v>=Math.max(3,mx*.03)).map(o=>{const p=(P.get(o.k)||{}).v||0;o.g=(o.v-p)/Math.max(p,1);o.p=p;return o}).filter(o=>o.g>0).sort((x,y)=>y.g-x.g)}
+    list=list.filter(o=>o.v>=Math.max(3,mx*.03)).map(o=>{const p=(P.get(o.k)||{}).v||0;o.g=(o.v-p)/Math.max(p,1);return o}).filter(o=>o.g>0).sort((x,y)=>y.g-x.g)}
   else list.sort((x,y)=>y.v-x.v);
   const q=norm(S.q.trim());if(q)list=list.filter(o=>o.k.includes(q));
   S.last=list;const D=S.idx.dims,fd=s=>new Date(s+'T12:00:00Z').toLocaleDateString('es-EC',{day:'numeric',month:'short',timeZone:'UTC'});
-  const where=S.city||S.prov||S.reg||'Ecuador';
-  const t3=list.slice(0,3).map(o=>o.t);
-  $('#title').innerHTML=t3.length?`${S.met==='up'?'Lo que sube':'De qué se habla'} en ${esc(where)}: <em>${esc(t3[0])}</em>${t3[1]?', '+esc(t3[1]):''}${t3[2]?' y '+esc(t3[2]):''}`:`Radar de conversación de ${esc(where)}`;
-  $('#cnt').textContent=a?`${fd(a)} – ${fd(b)} · ${list.length.toLocaleString('es-EC')} términos · ${[...A.values()].reduce((s,o)=>s+o.v,0).toLocaleString('es-EC')} menciones`:'';
-  $('#rkt').textContent=S.met==='up'?'Los 25 términos que más crecen vs. el período anterior':'Los 25 términos más mencionados';
+  const t3=list.slice(0,3).map(o=>esc(o.t));
+  $('#title').innerHTML=t3.length?`${S.met==='up'?'Lo que sube':'De qué se habla'} en ${esc(zoneName())}: <em>${t3[0]}</em>${t3[1]?', '+t3[1]:''}${t3[2]?' y '+t3[2]:''}`:`Sin conversación con estos filtros`;
+  const tot=[...A.values()].reduce((s,o)=>s+o.v,0);
+  $('#cnt').textContent=a?`${S.per==='1'?fd(b):fd(a)+' – '+fd(b)} · ${S.who===''?'todas las voces':D.sector[+S.who]} · ${tot.toLocaleString('es-EC')} menciones`:'';
+  $('#rkt').textContent=S.met==='up'?'Los que más crecen':'Más mencionados';
   const mx=list.length?(S.met==='up'?list[0].g:list[0].v):1;
-  $('#rk').innerHTML=list.slice(0,25).map(o=>{const val=S.met==='up'?o.g:o.v;return`<li data-k="${esc(o.k)}" tabindex="0"><div><b>${esc(o.t)}</b> <small>${esc(D.sector[top(o.sec)]||'')} · ${esc(D.tema[top(o.tem)]||'')}</small><div class="bar"><i style="width:${(val/mx*100).toFixed(1)}%"></i></div></div><span class="n">${S.met==='up'?'+'+Math.round(o.g*100)+'%':o.v.toLocaleString('es-EC')}</span></li>`}).join('')||'<li style="display:block;cursor:default">Nada con estos filtros.</li>';
+  $('#rk').innerHTML=list.slice(0,15).map(o=>{const val=S.met==='up'?o.g:o.v;return`<li data-k="${esc(o.k)}" tabindex="0"><div><b>${esc(o.t)}</b> <small>${esc(D.tema[top(o.tem)]||'')}</small><div class="b"><i style="width:${(val/mx*100).toFixed(1)}%"></i></div></div><span class="n">${S.met==='up'?'+'+Math.round(o.g*100)+'%':o.v.toLocaleString('es-EC')}</span></li>`}).join('')||'<li style="display:block;cursor:default" class="note">Nada con estos filtros.</li>';
   drawCloud();
-  if(S.sel&&A.has(S.sel))detail(S.sel,cur);else if(S.sel){S.sel=null;$('#det').innerHTML='<p class="note">Ese término no aparece con los filtros actuales.</p>'}}
+  if(S.sel&&A.has(S.sel))detail(S.sel,cur);else if(S.sel){S.sel=null;$('#det').innerHTML='<h2>Detalle</h2><p class="note">Ese término no aparece con los filtros actuales.</p>'}}
 
 const cv=document.createElement('canvas').getContext('2d');let lastW=0;
 function drawCloud(){
   const svg=$('#cloud'),W=svg.clientWidth,H=svg.clientHeight;lastW=W;
-  const words=S.last.slice(0,S.nw).map(o=>({k:o.k,t:o.t,v:S.met==='up'?o.g:o.v}));
-  $('#msg').style.display=words.length?'none':'grid';if(!words.length){$('#msg').textContent='No hay términos con estos filtros. Prueba un período más largo o quita filtros.';svg.innerHTML='';return}
-  const mx=words[0].v,mn=words[words.length-1].v,maxF=Math.max(28,Math.min(86,W/7.5)),minF=Math.max(12,Math.min(15,W/50));
+  const n=W<520?40:80,words=S.last.slice(0,n).map(o=>({k:o.k,t:o.t,v:S.met==='up'?o.g:o.v}));
+  $('#msg').style.display=words.length?'none':'grid';if(!words.length){$('#msg').textContent='No hay términos con estos filtros.';svg.innerHTML='';return}
+  const mx=words[0].v,mn=words[words.length-1].v,maxF=Math.max(28,Math.min(80,W/8)),minF=W<520?12:14;
   const placed=[],out=[],asp=W/H;
   words.forEach((w,i)=>{let s=(Math.sqrt(w.v)-Math.sqrt(mn))/Math.max(1e-9,Math.sqrt(mx)-Math.sqrt(mn));if(!isFinite(s))s=1;
     let fs=minF+(maxF-minF)*s,ok=null;
     for(let tries=0;tries<3&&!ok;tries++,fs*=.8){
-      cv.font=`${fs>30?800:600} ${fs}px Archivo, sans-serif`;const tw=cv.measureText(w.t).width,th=fs*.92;
-      if(tw>W-8)continue;
-      for(let j=0;j<3000;j++){const an=j*.1,r=.9*an,x=W/2+r*Math.cos(an)*asp*.85-tw/2,y=H/2+r*Math.sin(an)-th/2;
-        if(r*Math.min(asp,1)>Math.max(W,H))break;if(x<4||y<4||x+tw>W-4||y+th>H-4)continue;
-        if(!placed.some(p=>x<p.x+p.w+8&&x+tw+8>p.x&&y<p.y+p.h+2&&y+th+2>p.y)){ok={x,y,w:tw,h:th};break}}
-      if(ok){placed.push(ok);out.push({...w,fs,x:ok.x,y:ok.y+fs*.76,i})}}});
+      const wt=fs>34?700:fs>20?500:400;cv.font=`${wt} ${fs}px REM, sans-serif`;const tw=cv.measureText(w.t).width,th=fs*.95;
+      if(tw>W-24)continue;
+      for(let j=0;j<3200;j++){const an=j*.1,r=.9*an,x=W/2+r*Math.cos(an)*asp*.85-tw/2,y=H/2+r*Math.sin(an)-th/2;
+        if(r*Math.min(asp,1)>Math.max(W,H))break;if(x<14||y<14||x+tw>W-14||y+th>H-14)continue;
+        if(!placed.some(p=>x<p.x+p.w+10&&x+tw+10>p.x&&y<p.y+p.h+4&&y+th+4>p.y)){ok={x,y,w:tw,h:th};break}}
+      if(ok){placed.push(ok);out.push({...w,fs,wt,x:ok.x,y:ok.y+fs*.78,i})}}});
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  svg.innerHTML=out.map(o=>`<text class="w" data-k="${esc(o.k)}" tabindex="0" x="${o.x.toFixed(1)}" y="${o.y.toFixed(1)}" font-size="${o.fs.toFixed(1)}" font-weight="${o.fs>30?800:600}" fill="${o.i<3?'var(--red)':o.v/mx>.3?'var(--ink)':'var(--mut)'}"${o.fs>40?' style="font-stretch:112%"':''}>${esc(o.t)}</text>`).join('')}
+  svg.innerHTML=out.map(o=>`<text class="w" data-k="${esc(o.k)}" tabindex="0" x="${o.x.toFixed(1)}" y="${o.y.toFixed(1)}" font-size="${o.fs.toFixed(1)}" font-weight="${o.wt}" fill="${o.i<3?'var(--tag)':o.i<12?'var(--brand)':o.v/mx>.15?'var(--ink)':'var(--ink2)'}">${esc(o.t)}</text>`).join('')}
 
 function detail(k,cur){
   S.sel=k;const D=S.idx.dims,o=agg(cur,k).get(k);if(!o)return;
-  const days=cur,vals=days.map(d=>o.day[d]||0),mx=Math.max(1,...vals);
-  const reds=Object.entries(o.red).sort((a,b)=>b[1]-a[1]),geos={};
-  for(const[gi,v]of Object.entries(o.geo)){const g=D.geoP[gi];const key=g.c?g.c:g.p?g.p:'Nacional (sin ciudad)';geos[key]=(geos[key]||0)+v}
-  const gl=Object.entries(geos).sort((a,b)=>b[1]-a[1]).slice(0,6),gmx=gl.length?gl[0][1]:1,rmx=reds.length?reds[0][1]:1;
+  const vals=cur.map(d=>o.day[d]||0),mx=Math.max(1,...vals);
+  const reds=Object.entries(o.red).sort((a,b)=>b[1]-a[1]).slice(0,5),geos={};
+  for(const[gi,v]of Object.entries(o.geo)){const g=D.geoP[gi];const key=g.c||g.p||'Sin ciudad';geos[key]=(geos[key]||0)+v}
+  const gl=Object.entries(geos).sort((a,b)=>b[1]-a[1]).slice(0,5),gmx=gl.length?gl[0][1]:1,rmx=reds.length?reds[0][1]:1;
   const qq=encodeURIComponent(o.t),tag=encodeURIComponent(norm(o.t).replace(/[^a-z0-9]/g,''));
-  $('#det').innerHTML=`<p class="big">${esc(o.t)}</p><p class="note" style="margin:0">${esc(D.sector[top(o.sec)])} · ${esc(D.tema[top(o.tem)])} · <b style="color:var(--ink)">${o.v.toLocaleString('es-EC')}</b> menciones en el período</p>
+  const L=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`;
+  $('#det').innerHTML=`<p class="big">${esc(o.t)}</p><p class="note">${esc(D.sector[top(o.sec)])} · ${esc(D.tema[top(o.tem)])} · ${o.v.toLocaleString('es-EC')} menciones</p>
   <div class="spark"><svg id="sp" preserveAspectRatio="none"></svg></div>
-  <div class="kv">${reds.map(([r,v])=>`<span>${esc(D.red[r])}</span><span class="b"><i style="width:${v/rmx*100}%"></i></span><b>${v}</b>`).join('')}</div>
-  <h2 style="font-size:17px;margin:16px 0 8px">Dónde se mueve</h2>
-  <div class="kv">${gl.map(([g,v])=>`<span>${esc(g)}</span><span class="b"><i style="width:${v/gmx*100}%"></i></span><b>${v}</b>`).join('')}</div>
-  <div class="links"><a href="https://news.google.com/search?q=${qq}%20when%3A7d&hl=es-419&gl=EC&ceid=EC%3Aes-419" target="_blank" rel="noopener">Noticias</a><a href="https://trends.google.com/trends/explore?geo=EC&q=${qq}" target="_blank" rel="noopener">Google Trends</a><a href="https://www.tiktok.com/search?q=${qq}%20ecuador" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/explore/tags/${tag}/" target="_blank" rel="noopener">Instagram</a><a href="https://x.com/search?q=${qq}%20ecuador&f=live" target="_blank" rel="noopener">X</a><a href="https://www.facebook.com/search/posts?q=${qq}%20ecuador" target="_blank" rel="noopener">Facebook</a><a href="https://www.youtube.com/results?search_query=${qq}%20ecuador&sp=CAI%253D" target="_blank" rel="noopener">YouTube</a><a href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=EC&q=${qq}&search_type=keyword_unordered" target="_blank" rel="noopener">Anuncios en Meta</a></div>`;
-  const sp=$('#sp'),W=sp.clientWidth||300,H=sp.clientHeight||90,n=vals.length;
-  const X=i=>n<2?W/2:i/(n-1)*(W-4)+2,Y=v=>H-4-(v/mx)*(H-12);
+  <h3>Fuente</h3><div class="kv">${reds.map(([r,v])=>`<span>${esc(D.red[r])}</span><span class="b"><i style="width:${v/rmx*100}%"></i></span><span>${v}</span>`).join('')}</div>
+  <h3>Dónde</h3><div class="kv">${gl.map(([g,v])=>`<span>${esc(g)}</span><span class="b"><i style="width:${v/gmx*100}%"></i></span><span>${v}</span>`).join('')}</div>
+  <div class="links">${L(`https://www.tiktok.com/search?q=${qq}%20ecuador`,'TikTok')}${L(`https://www.instagram.com/explore/tags/${tag}/`,'Instagram')}${L(`https://x.com/search?q=${qq}%20ecuador&f=live`,'X')}${L(`https://www.facebook.com/search/posts?q=${qq}%20ecuador`,'Facebook')}${L(`https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=EC&q=${qq}&search_type=keyword_unordered`,'Anuncios Meta')}${L(`https://news.google.com/search?q=${qq}%20when%3A7d&hl=es-419&gl=EC&ceid=EC%3Aes-419`,'Noticias')}${L(`https://trends.google.com/trends/explore?geo=EC&q=${qq}`,'Trends')}</div>`;
+  const sp=$('#sp'),W=sp.clientWidth||300,H=sp.clientHeight||84,n=vals.length,X=i=>n<2?W/2:i/(n-1)*(W-4)+2,Y=v=>H-4-(v/mx)*(H-12);
   sp.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  sp.innerHTML=n<2?`<rect x="${W/2-14}" y="${Y(vals[0]||0)}" width="28" height="${H-4-Y(vals[0]||0)}" fill="var(--red)"/>`:`<path d="M${vals.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join('L')}L${X(n-1)},${H}L${X(0)},${H}Z" fill="var(--soft)"/><path d="M${vals.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join('L')}" fill="none" stroke="var(--red)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+  const pts=vals.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join('L');
+  sp.innerHTML=n<2?`<rect x="${W/2-14}" y="${Y(vals[0]||0)}" width="28" height="${H-4-Y(vals[0]||0)}" rx="6" fill="var(--brand)"/>`:`<path d="M${pts}L${X(n-1)},${H}L${X(0)},${H}Z" fill="var(--sf2)"/><path d="M${pts}" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   if(matchMedia('(max-width:820px)').matches)$('#det').scrollIntoView({behavior:'smooth',block:'start'})}
 
 function chips(id,key,labels){const el=$(id);
-  el.innerHTML=`<button type="button" class="chip all" data-i="-1" aria-pressed="${!S[key].size}">Todos</button>`+labels.map((l,i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="${S[key].has(i)}">${esc(l)}</button>`).join('');
-  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(i<0)S[key].clear();else S[key].has(i)?S[key].delete(i):S[key].add(i);chips(id,key,labels);render()}}
-function geoSelects(){const D=S.idx.dims,R=Object.keys(D.regiones);
-  if(S.reg&&!R.includes(S.reg))S.reg='';
-  const provs=(S.reg?D.regiones[S.reg]:R.flatMap(r=>D.regiones[r])).filter(p=>D.geo.includes(p+'|'));if(!provs.includes(S.prov))S.prov='';
-  const cities=D.geoP.filter(g=>g.c&&(S.prov?g.p===S.prov:S.reg?D.regOf[g.p]===S.reg:true)).map(g=>g.c);if(!cities.includes(S.city))S.city='';
-  $('#reg').innerHTML='<option value="">Todo el país</option>'+R.map(r=>`<option${r===S.reg?' selected':''}>${esc(r)}</option>`).join('');
-  $('#prov').innerHTML='<option value="">Todas</option>'+provs.map(p=>`<option${p===S.prov?' selected':''}>${esc(p)}</option>`).join('');
-  $('#city').innerHTML='<option value="">Todas</option>'+cities.map(c=>`<option${c===S.city?' selected':''}>${esc(c)}</option>`).join('');
-  $('#nat').checked=S.nat;$('#hp').checked=S.hp}
+  el.innerHTML=labels.map((l,i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="${S[key].has(i)}">${esc(l)}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;S[key].has(i)?S[key].delete(i):S[key].add(i);b.setAttribute('aria-pressed',S[key].has(i));render()}}
+function selects(){const D=S.idx.dims;
+  $('#who').innerHTML='<option value="">Todas las voces</option>'+D.sector.map((s,i)=>`<option value="${i}">${esc(s)}</option>`).join('');
+  let z='<option value="">Todo Ecuador</option><optgroup label="Regiones">'+Object.keys(D.regiones).map(r=>`<option value="r|${esc(r)}">${esc(r)}</option>`).join('')+'</optgroup>';
+  for(const[r,ps]of Object.entries(D.regiones)){z+=`<optgroup label="${esc(r)}">`;
+    for(const p of ps){if(!D.geo.includes(p+'|'))continue;z+=`<option value="p|${esc(p)}">${esc(p)}</option>`;
+      D.geoP.filter(g=>g.p===p&&g.c).forEach(g=>{z+=`<option value="c|${esc(g.c)}">   ${esc(g.c)}</option>`})}
+    z+='</optgroup>'}
+  $('#zone').innerHTML=z}
+function syncControls(){
+  document.querySelectorAll('#per button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.per));
+  document.querySelectorAll('#met button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.met));
+  $('#who').value=S.who;$('#zone').value=S.zone;if($('#zone').value!==S.zone){S.zone='';$('#zone').value=''}
+  $('#nat').checked=S.nat;$('#hp').checked=S.hp;$('#ex').value=S.ex;
+  const n=S.tema.size+S.red.size+(S.q?1:0)+(S.ex?1:0)+(S.met==='up'?1:0);$('#moreBtn').textContent=n?`Más filtros (${n})`:'Más filtros'}
 function ago(iso){const m=Math.round((Date.now()-new Date(iso))/6e4);return m<60?`hace ${Math.max(m,1)} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} días`}
-let timer;const later=()=>{clearTimeout(timer);timer=setTimeout(()=>render(),250)};
+let timer;const later=()=>{clearTimeout(timer);timer=setTimeout(render,250)};
 async function init(){
   if(!await loadIndex())return;const D=S.idx.dims;
-  chips('#c-sector','sector',D.sector);chips('#c-tema','tema',D.tema);chips('#c-red','red',D.red);geoSelects();
-  $('#per').value=S.per;$('#dts').classList.toggle('hide',S.per!=='custom');$('#d1').value=S.d1;$('#d2').value=S.d2;$('#q').value=S.q;$('#ex').value=S.ex;$('#nw').value=S.nw;$('#nwv').textContent=S.nw;
-  document.querySelectorAll('#met button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.met));
-  $('#upd').textContent='Actualizado '+ago(S.idx.updated);
-  await render()}
-$('#per').onchange=e=>{S.per=e.target.value;$('#dts').classList.toggle('hide',S.per!=='custom');if(S.per==='custom'&&S.idx){const d=S.idx.days;S.d1=S.d1||d[Math.max(0,d.length-14)];S.d2=S.d2||d[d.length-1];$('#d1').value=S.d1;$('#d2').value=S.d2}render()};
-$('#d1').onchange=e=>{S.d1=e.target.value;render()};$('#d2').onchange=e=>{S.d2=e.target.value;render()};
-$('#reg').onchange=e=>{S.reg=e.target.value;S.prov='';S.city='';geoSelects();render()};
-$('#prov').onchange=e=>{S.prov=e.target.value;S.city='';geoSelects();render()};
-$('#city').onchange=e=>{S.city=e.target.value;render()};$('#nat').onchange=e=>{S.nat=e.target.checked;render()};$('#hp').onchange=e=>{S.hp=e.target.checked;render()};
-$('#met').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.met=b.dataset.m;document.querySelectorAll('#met button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};
+  selects();chips('#c-tema','tema',D.tema);chips('#c-red','red',D.red);$('#q').value=S.q;
+  $('#upd').textContent='Actualizado '+ago(S.idx.updated);await render()}
+$('#per').onclick=e=>{const b=e.target.closest('button');if(b){S.per=b.dataset.v;render()}};
+$('#met').onclick=e=>{const b=e.target.closest('button');if(b){S.met=b.dataset.m;render()}};
+$('#who').onchange=e=>{S.who=e.target.value;render()};$('#zone').onchange=e=>{S.zone=e.target.value;render()};
+$('#nat').onchange=e=>{S.nat=e.target.checked;render()};$('#hp').onchange=e=>{S.hp=e.target.checked;render()};
 $('#q').oninput=e=>{S.q=e.target.value;later()};$('#ex').oninput=e=>{S.ex=e.target.value;later()};
-$('#nw').oninput=e=>{S.nw=+e.target.value;$('#nwv').textContent=S.nw;drawCloud()};
-$('#reset').onclick=()=>{Object.assign(S,{sector:new Set(),tema:new Set(),red:new Set(),reg:'',prov:'',city:'',nat:false,hp:true,met:'vol',q:'',ex:'',per:'7',sel:null});init()};
-const pick=e=>{const t=e.target.closest('[data-k]');if(!t||!S.idx)return;detail(t.dataset.k,range()[0])};
+$('#moreBtn').onclick=()=>{const p=$('#more');p.hidden=!p.hidden;$('#moreBtn').setAttribute('aria-expanded',!p.hidden)};
+$('#reset').onclick=()=>{Object.assign(S,{who:'',zone:'',tema:new Set(),red:new Set(),nat:false,hp:true,met:'vol',q:'',ex:'',per:'7',sel:null});$('#q').value='';chips('#c-tema','tema',S.idx.dims.tema);chips('#c-red','red',S.idx.dims.red);render()};
+const pick=e=>{const t=e.target.closest('[data-k]');if(t&&S.idx)detail(t.dataset.k,range()[0])};
 $('#cloud').onclick=pick;$('#rk').onclick=pick;
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-k]'))pick(e)});
-$('#copy').onclick=async()=>{const D=S.idx?S.idx.dims:null;if(!D)return;const rows=[['termino','negocio','tema',S.met==='up'?'crecimiento_pct':'menciones']].concat(S.last.map(o=>[o.t,D.sector[top(o.sec)],D.tema[top(o.tem)],S.met==='up'?Math.round(o.g*100):o.v]));
+$('#how').onclick=()=>{try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}};
+$('#copy').onclick=async()=>{const D=S.idx?S.idx.dims:null;if(!D)return;const rows=[['termino','quien_habla','tema',S.met==='up'?'crecimiento_pct':'menciones']].concat(S.last.map(o=>[o.t,D.sector[top(o.sec)],D.tema[top(o.tem)],S.met==='up'?Math.round(o.g*100):o.v]));
   const csv=rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(',')).join('\n');
-  try{await navigator.clipboard.writeText(csv);$('#copied').textContent='Copiado ✓'}catch(e){$('#copied').textContent='Tu navegador no permitió copiar.'}};
+  try{await navigator.clipboard.writeText(csv);$('#copied').textContent='Copiado'}catch(e){$('#copied').textContent='Tu navegador no permitió copiar'}};
+$('#adl').innerHTML='Anuncios de la competencia: '+['Artefacta','Marcimex','Comandato','Jaher','Almacenes España'].map(n=>`<a href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=EC&q=${encodeURIComponent(n)}&search_type=keyword_unordered" target="_blank" rel="noopener">${n}</a>`).join(' · ');
 const ro=new ResizeObserver(()=>{const w=$('#cloud').clientWidth;if(S.idx&&Math.abs(w-lastW)>8)drawCloud()});ro.observe($('#fig'));
-// Se refresca solo: revisa cada 10 minutos si el robot dejó datos nuevos
 setInterval(async()=>{if(!S.idx)return init();try{const n=await getJSON(BASE+'index.json');if(n.updated!==S.idx.updated){prep(n.dims);S.idx=n;n.days.slice(-3).forEach(d=>S.days.delete(d));await render()}$('#upd').textContent='Actualizado '+ago(S.idx.updated)}catch(e){}},6e5);
-$('#adl').innerHTML=['Artefacta','Marcimex','Comandato','Jaher','Almacenes España','Almacenes Al Precio','Crecos','Orve Hogar','Almacenes Japón','Motozone'].map(n=>`<a href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=EC&q=${encodeURIComponent(n)}&search_type=keyword_unordered" target="_blank" rel="noopener" style="color:var(--ink)">${n}</a>`).join(' · ');
 (document.fonts?document.fonts.ready:Promise.resolve()).then(init);
 }
 </script>
